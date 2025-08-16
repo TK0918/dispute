@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>客户与PayPal账号关系管理</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #fafafa;
+      --muted: #6b7280;
+      --text: #111827;
+      --primary: #3b82f6;
+      --primary-600: #2563eb;
+      --danger: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji', 'Segoe UI Emoji';
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding-left: 220px;
+    }
+    header {
+      display: block;
+      height: 0;
+      padding: 0;
+      border: none;
+      box-shadow: none;
+      background: transparent;
+    }
+    .brand { font-weight: 700; letter-spacing: 0.3px; color: var(--text); }
+    .header-right { display: inline-flex; align-items: center; gap: 16px; }
+    .page-title { font-size: 18px; font-weight: 600; color: var(--text); }
+    
+    /* 主导航菜单 */
+    .main-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      align-items: stretch;
+      width: 200px;
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      height: 100vh;
+      position: fixed;
+      left: 0;
+      top: 0;
+      padding-top: 0;
+    }
+    .nav-group { display: flex; flex-direction: column; gap: 0; }
+    .nav-group-title { padding: 12px 20px; color: var(--muted); font-weight: 700; letter-spacing: 0.3px; border-bottom: 1px solid var(--border); }
+    .nav-item {
+      padding: 16px 20px;
+      text-decoration: none;
+      color: var(--muted);
+      font-weight: 500;
+      border-right: 3px solid transparent;
+      transition: all 0.2s;
+      position: relative;
+      text-align: left;
+    }
+    .nav-item.child { padding-left: 36px; }
+    .nav-item:hover {
+      color: var(--text);
+      background: rgba(59, 130, 246, 0.05);
+    }
+    .nav-item.active {
+      color: var(--primary);
+      border-right-color: var(--primary);
+      background: rgba(59, 130, 246, 0.1);
+    }
+    
+    .lang-switch { display: inline-flex; gap: 8px; align-items: center; }
+    .container { 
+      max-width: 1200px; 
+      margin: 0 auto; 
+      padding: 20px; 
+    }
+    
+    /* 顶部操作栏 */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .top-bar-left { display: flex; align-items: center; gap: 16px; }
+    .top-bar-left h1 { margin: 0; font-size: 20px; font-weight: 700; color: var(--text); }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+    }
+    .top-bar-right {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+    
+    /* 卡片样式 */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      margin-bottom: 24px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .card-header h2 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--text);
+      font-weight: 600;
+    }
+    .count {
+      background: var(--primary);
+      color: white;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    
+    /* 搜索区域 */
+    .search-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .search-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .search-info {
+      margin-top: 16px;
+      padding: 12px;
+      background: #f9fafb;
+      border-radius: 6px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    
+    /* 表单字段 */
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    input[type="text"], select {
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      font-size: 14px;
+    }
+    input[type="text"]:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    
+    /* 禁用字段样式 */
+    input[type="text"]:disabled, select:disabled {
+      background-color: #f3f4f6;
+      color: #6b7280;
+      cursor: not-allowed;
+    }
+    
+    /* 按钮样式 */
+    .btn {
+      padding: 10px 16px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .btn:hover {
+      background: #f3f4f6;
+      border-color: #d1d5db;
+    }
+    .btn.primary { 
+      background: var(--primary); 
+      border-color: var(--primary); 
+      color: white; 
+    }
+    .btn.primary:hover { 
+      background: var(--primary-600); 
+      border-color: var(--primary-600); 
+    }
+    .btn.danger { 
+      background: #fef2f2; 
+      border-color: #fecaca; 
+      color: var(--danger); 
+    }
+    .btn.danger:hover {
+      background: #fee2e2;
+      border-color: #fca5a5;
+    }
+    
+    /* 表格样式 */
+    .table-container {
+      overflow-x: auto;
+    }
+    .table { width: 100%; border-collapse: collapse; }
+    .table th, .table td { 
+      padding: 12px 8px; 
+      border-bottom: 1px solid var(--border); 
+      font-size: 13px; 
+      text-align: left; 
+    }
+    .table th { 
+      color: var(--muted); 
+      font-weight: 600; 
+      background: #f9fafb; 
+    }
+    .table tbody tr:hover {
+      background: #f9fafb;
+    }
+    /* 分页 */
+    .pagination { display: flex; gap: 8px; align-items: center; justify-content: flex-end; padding-top: 12px; }
+    .pagination .info { color: var(--muted); font-size: 12px; margin-right: 8px; }
+    .pagination select, .pagination input[type="number"] { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
+    
+    /* 状态标识 */
+    .muted { color: var(--muted); font-size: 12px; }
+    .nowrap { white-space: nowrap; }
+    
+    /* 模态框样式 */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+    }
+    .modal.show {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-content {
+      background: var(--bg);
+      border-radius: 12px;
+      width: 90%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-header h3 {
+      margin: 0;
+      font-size: 18px;
+      color: var(--text);
+    }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      color: var(--muted);
+      padding: 0;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+    }
+    .modal-close:hover {
+      background: #f3f4f6;
+      color: var(--text);
+    }
+    .modal form {
+      padding: 24px;
+    }
+    
+    /* 表单网格 */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .form-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      align-items: center;
+    }
+    
+            /* 响应式设计 */
+        @media (max-width: 1200px) {
+          body { padding-left: 20px; }
+          .main-nav {
+            width: 180px;
+          }
+        }
+        @media (max-width: 768px) {
+          body { padding-left: 0; }
+          .main-nav {
+            width: 100%;
+            height: auto;
+            position: relative;
+            padding-top: 0;
+            border-right: none;
+            border-bottom: 1px solid var(--border);
+            flex-direction: row;
+            overflow-x: auto;
+          }
+          .nav-item {
+            white-space: nowrap;
+            border-right: none;
+            border-bottom: 2px solid transparent;
+          }
+          .nav-item.active {
+            border-right-color: transparent;
+            border-bottom-color: var(--primary);
+          }
+          .top-bar {
+            flex-direction: column;
+            gap: 16px;
+            align-items: flex-start;
+          }
+          .search-grid {
+            grid-template-columns: 1fr;
+          }
+          .search-actions {
+            flex-direction: column;
+            align-items: stretch;
+          }
+        }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">PayPal 管理系统</div>
+    <nav class="main-nav">
+      <div class="nav-group">
+        <div class="nav-group-title">PayPal</div>
+        <a href="./disputes.html" class="nav-item child" data-i18n="navDisputes">拒付处理</a>
+        <a href="./settings.html" class="nav-item child" data-i18n="navSettings">账户设置</a>
+        <a href="./customers.html" class="nav-item child active" data-i18n="navCustomers">客户管理</a>
+      </div>
+    </nav>
+    
+  </header>
+  
+  <div class="container">
+    <!-- 顶部操作栏 -->
+    <div class="top-bar">
+      <div class="top-bar-left">
+        <h1 data-i18n="pageTitle">客户与PayPal账号关系管理</h1>
+      </div>
+      <div class="top-bar-right">
+        <button class="btn primary" id="addCustomerBtn" data-i18n="addCustomer">+ 新增客户关系</button>
+      </div>
+    </div>
+
+    <!-- 搜索筛选区域 -->
+    <section class="card">
+      <div class="card-header">
+        <h2 data-i18n="searchTitle">搜索筛选</h2>
+      </div>
+      <div class="search-grid">
+        <div class="field">
+          <label data-i18n="customerName">客户名称</label>
+          <input id="f_customer_name" type="text" placeholder="输入客户名称" />
+        </div>
+        <div class="field">
+          <label data-i18n="customerCode">客户代号</label>
+          <input id="f_customer_code" type="text" placeholder="输入客户代号" />
+        </div>
+        <div class="field">
+          <label data-i18n="salesperson">业务员</label>
+          <input id="f_salesperson" type="text" placeholder="输入业务员姓名" />
+        </div>
+        <div class="field">
+          <label data-i18n="paypalAccount">PayPal账号</label>
+          <select id="f_paypal_account">
+            <option value="">全部账号</option>
+          </select>
+        </div>
+      </div>
+      <div class="search-actions">
+        <button class="btn primary" id="btnSearch" data-i18n="search">搜索</button>
+        <button class="btn" id="btnResetFilters" data-i18n="resetFilters">重置筛选</button>
+      </div>
+      <div id="searchInfo" class="search-info"></div>
+    </section>
+
+    <!-- 客户关系列表 -->
+    <section class="card">
+      <div class="card-header">
+        <h2 data-i18n="customersTitle">客户关系列表</h2>
+        <span class="count" id="customersCount">0</span>
+      </div>
+      <div class="table-container">
+        <table class="table" id="customersTable">
+          <thead>
+            <tr>
+              <th data-i18n="thCustomerName">客户名称</th>
+              <th data-i18n="thCustomerCode">客户代号</th>
+              <th data-i18n="thSalesperson">业务员</th>
+              <th data-i18n="thPaypalAccount">PayPal账号</th>
+              <th data-i18n="thCreateTime">更新时间</th>
+              <th data-i18n="thOperator">操作人</th>
+              <th data-i18n="thActions">操作</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="pagination" id="customersPager">
+          <span class="info" id="customersInfo"></span>
+          <label>每页</label>
+          <select id="customersPageSize">
+            <option value="10" selected>10</option>
+            <option value="20">20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+          <button class="btn" id="customersPrev">上一页</button>
+          <input type="number" id="customersPageNo" min="1" value="1" style="width:64px" />
+          <button class="btn" id="customersNext">下一页</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 新增/编辑客户关系模态框 -->
+    <div class="modal" id="customerModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="modalTitle" data-i18n="addCustomer">新增客户关系</h3>
+          <button class="modal-close" id="modalClose">&times;</button>
+        </div>
+        <form id="customerForm">
+          <input type="hidden" id="editingIndex" />
+          <div class="form-grid">
+            <div class="field">
+              <label for="customer_name" data-i18n="customerName">客户名称 *</label>
+              <input id="customer_name" type="text" required placeholder="请输入客户名称" />
+            </div>
+            <div class="field">
+              <label for="customer_code" data-i18n="customerCode">客户代号 *</label>
+              <input id="customer_code" type="text" required placeholder="请输入客户代号" />
+            </div>
+            <div class="field">
+              <label for="salesperson" data-i18n="salesperson">业务员 *</label>
+              <input id="salesperson" type="text" required placeholder="请输入业务员姓名" />
+            </div>
+            <div class="field">
+              <label for="paypal_account" data-i18n="paypalAccount">PayPal账号 *</label>
+              <select id="paypal_account" required>
+                <option value="">请选择PayPal账号</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn" id="cancelBtn" data-i18n="cancel">取消</button>
+            <button type="submit" class="btn primary" data-i18n="save">保存</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 二次确认删除模态框 -->
+    <div class="modal" id="deleteConfirmModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>确认删除</h3>
+          <button class="modal-close" id="delModalClose">&times;</button>
+        </div>
+        <div id="deleteConfirmBody" style="padding: 24px;">
+          <div id="deleteMessage" style="margin-bottom: 16px; color: var(--text);"></div>
+          <div class="form-actions">
+            <button type="button" class="btn" id="delCancelBtn">取消</button>
+            <button type="button" class="btn danger" id="delPrimaryBtn">确认</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const i18nDict = {
+      zh: {
+        language: '语言',
+        navCustomers: '客户管理',
+        navDisputes: '拒付处理台',
+        navSettings: '账户设置',
+        pageTitle: '客户与PayPal账号关系管理',
+        pageSubtitle: '管理客户与PayPal账号之间的关联关系',
+        addCustomer: '+ 新增客户关系',
+        searchTitle: '搜索筛选',
+        customersTitle: '客户关系列表',
+        customerName: '客户名称',
+        customerCode: '客户代号',
+        salesperson: '业务员',
+        paypalAccount: 'PayPal账号',
+        createTime: '更新时间',
+        search: '搜索',
+        resetFilters: '重置筛选',
+        thCustomerName: '客户名称',
+        thCustomerCode: '客户代号',
+        thSalesperson: '业务员',
+        thPaypalAccount: 'PayPal账号',
+        thCreateTime: '更新时间',
+        thOperator: '操作人',
+        thActions: '操作',
+        cancel: '取消',
+        save: '保存',
+        delete: '删除',
+        edit: '编辑',
+        confirmDelete: '确认删除',
+        deleteConfirmText: '确定要删除客户关系 "{name}" 吗？',
+        accountAlreadyLinked: '该PayPal账号已被其他客户绑定',
+        success: '成功',
+        error: '错误',
+        customerAdded: '客户关系添加成功',
+        customerUpdated: '客户关系更新成功',
+        customerDeleted: '客户关系删除成功',
+        noPaypalAccounts: '暂无可用的PayPal账号，请先在设置页面添加账号',
+      },
+      en: {
+        language: 'Language',
+        navCustomers: 'Customer Management',
+        navDisputes: 'Disputes Desk',
+        navSettings: 'Account Settings',
+        pageTitle: 'Customer-PayPal Account Management',
+        pageSubtitle: 'Manage relationships between customers and PayPal accounts',
+        addCustomer: '+ Add Customer Relationship',
+        searchTitle: 'Search & Filter',
+        customersTitle: 'Customer Relationships',
+        customerName: 'Customer Name',
+        customerCode: 'Customer Code',
+        salesperson: 'Salesperson',
+        paypalAccount: 'PayPal Account',
+        createTime: 'Create Time',
+        search: 'Search',
+        resetFilters: 'Reset Filters',
+        thCustomerName: 'Customer Name',
+        thCustomerCode: 'Customer Code',
+        thSalesperson: 'Salesperson',
+        thPaypalAccount: 'PayPal Account',
+        thCreateTime: 'Create Time',
+        thOperator: 'Operator',
+        thActions: 'Actions',
+        cancel: 'Cancel',
+        save: 'Save',
+        delete: 'Delete',
+        edit: 'Edit',
+        confirmDelete: 'Confirm Delete',
+        deleteConfirmText: 'Are you sure you want to delete customer relationship "{name}"?',
+        accountAlreadyLinked: 'This PayPal account is already linked to another customer',
+        success: 'Success',
+        error: 'Error',
+        customerAdded: 'Customer relationship added successfully',
+        customerUpdated: 'Customer relationship updated successfully',
+        customerDeleted: 'Customer relationship deleted successfully',
+        noPaypalAccounts: 'No PayPal accounts available. Please add accounts in settings first',
+      }
+    };
+
+    const LS_KEYS = {
+      CUSTOMERS: 'pp_customers',
+      ACCOUNTS: 'pp_accounts',
+      LANG: 'pp_lang',
+    };
+
+    function getLang() {
+      return localStorage.getItem(LS_KEYS.LANG) || 'zh';
+    }
+    
+    function setLang(lang) {
+      localStorage.setItem(LS_KEYS.LANG, lang);
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      for (const el of document.querySelectorAll('[data-i18n]')) {
+        const key = el.getAttribute('data-i18n');
+        const t = i18nDict[lang][key];
+        if (t) el.textContent = t;
+      }
+    }
+
+    function loadCustomers() {
+      try { return JSON.parse(localStorage.getItem(LS_KEYS.CUSTOMERS) || '[]'); } catch { return []; }
+    }
+    
+    function saveCustomers(customers) {
+      localStorage.setItem(LS_KEYS.CUSTOMERS, JSON.stringify(customers));
+    }
+    
+    function loadAccounts() {
+      try { return JSON.parse(localStorage.getItem(LS_KEYS.ACCOUNTS) || '[]'); } catch { return []; }
+    }
+
+    // 获取所有设置页中的 PayPal 账户名称
+    function getAllPaypalAccountNames() {
+      const accounts = loadAccounts();
+      return Array.isArray(accounts) ? accounts.map(a => a.account_name) : [];
+    }
+
+    // 填充筛选下拉：展示所有账户
+    function populateFilterPaypalSelect() {
+      const allNames = getAllPaypalAccountNames();
+      const select = document.getElementById('f_paypal_account');
+      if (!select) return;
+      const first = select.querySelector('option');
+      select.innerHTML = '';
+      if (first) select.appendChild(first);
+      allNames.forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        select.appendChild(opt);
+      });
+      return allNames;
+    }
+
+    // 填充表单下拉：仅展示未被占用的账户；编辑时保留当前值
+    function populateFormPaypalSelect(currentValue) {
+      const allNames = getAllPaypalAccountNames();
+      const used = new Set(loadCustomers().map(c => c.paypal_account));
+      const select = document.getElementById('paypal_account');
+      if (!select) return;
+      const first = select.querySelector('option');
+      select.innerHTML = '';
+      if (first) select.appendChild(first);
+      allNames
+        .filter(name => !used.has(name) || name === currentValue)
+        .forEach(name => {
+          const opt = document.createElement('option');
+          opt.value = name;
+          opt.textContent = name;
+          select.appendChild(opt);
+        });
+      if (currentValue) select.value = currentValue;
+    }
+
+    function renderCustomers() {
+      const tbody = document.querySelector('#customersTable tbody');
+      const count = document.querySelector('#customersCount');
+      tbody.innerHTML = '';
+      const customers = loadCustomers();
+      
+      // 按更新时间倒序排序
+      customers.sort((a, b) => b.create_time - a.create_time);
+      
+      count.textContent = customers.length;
+      
+      if (customers.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 40px; color: var(--muted);">
+              <div style="font-size: 48px; margin-bottom: 16px;">👥</div>
+              <div style="font-size: 16px; margin-bottom: 8px;">暂无客户关系数据</div>
+              <div style="font-size: 14px;">点击右上角"新增客户关系"开始添加</div>
+            </tr>
+          </td>
+        `;
+        return;
+      }
+      
+      // 分页
+      const pageSize = parseInt(document.getElementById('customersPageSize').value || '10', 10);
+      const pageNoInput = document.getElementById('customersPageNo');
+      let pageNo = parseInt(pageNoInput.value || '1', 10);
+      const total = customers.length;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (pageNo > totalPages) pageNo = totalPages;
+      if (pageNo < 1) pageNo = 1;
+      pageNoInput.value = String(pageNo);
+
+      const start = (pageNo - 1) * pageSize;
+      const pageItems = customers.slice(start, start + pageSize);
+
+      pageItems.forEach((customer, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${customer.customer_name}</td>
+          <td>${customer.customer_code}</td>
+          <td>${customer.salesperson}</td>
+          <td>${customer.paypal_account}</td>
+          <td class="nowrap">${new Date(customer.create_time).toLocaleString()}</td>
+          <td>${customer.operator || '-'}</td>
+          <td>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn" data-action="edit" data-index="${idx}">${i18nDict[getLang()].edit}</button>
+              <button class="btn danger" data-action="delete" data-index="${idx}">${i18nDict[getLang()].delete}</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // 分页交互
+      document.getElementById('customersInfo').textContent = `共 ${total} 条，第 ${pageNo}/${totalPages} 页`;
+      document.getElementById('customersPrev').onclick = () => { if (pageNo > 1) { pageNoInput.value = String(pageNo - 1); renderCustomers(); } };
+      document.getElementById('customersNext').onclick = () => { if (pageNo < totalPages) { pageNoInput.value = String(pageNo + 1); renderCustomers(); } };
+      document.getElementById('customersPageSize').onchange = () => { pageNoInput.value = '1'; renderCustomers(); };
+      pageNoInput.onchange = () => { renderCustomers(); };
+    }
+
+    function fillForm(customer) {
+      document.getElementById('customer_name').value = customer?.customer_name || '';
+      document.getElementById('customer_code').value = customer?.customer_code || '';
+      document.getElementById('salesperson').value = customer?.salesperson || '';
+      document.getElementById('paypal_account').value = customer?.paypal_account || '';
+    }
+
+    function readForm() {
+      return {
+        customer_name: document.getElementById('customer_name').value.trim(),
+        customer_code: document.getElementById('customer_code').value.trim(),
+        salesperson: document.getElementById('salesperson').value.trim(),
+        paypal_account: document.getElementById('paypal_account').value,
+        create_time: Date.now(),
+      };
+    }
+
+    function filterCustomers() {
+      const customers = loadCustomers();
+      const filters = {
+        customer_name: document.getElementById('f_customer_name').value.toLowerCase(),
+        customer_code: document.getElementById('f_customer_code').value.toLowerCase(),
+        salesperson: document.getElementById('f_salesperson').value.toLowerCase(),
+        paypal_account: document.getElementById('f_paypal_account').value,
+      };
+      
+      const filtered = customers.filter(customer => {
+        if (filters.customer_name && !customer.customer_name.toLowerCase().includes(filters.customer_name)) return false;
+        if (filters.customer_code && !customer.customer_code.toLowerCase().includes(filters.customer_code)) return false;
+        if (filters.salesperson && !customer.salesperson.toLowerCase().includes(filters.salesperson)) return false;
+        if (filters.paypal_account && customer.paypal_account !== filters.paypal_account) return false;
+        return true;
+      });
+      
+      const pageInput = document.getElementById('customersPageNo');
+      if (pageInput) pageInput.value = '1';
+      renderFilteredCustomers(filtered);
+      document.getElementById('searchInfo').textContent = `共找到 ${filtered.length} 条记录`;
+    }
+
+    function renderFilteredCustomers(customers) {
+      const tbody = document.querySelector('#customersTable tbody');
+      tbody.innerHTML = '';
+      
+      if (customers.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 40px; color: var(--muted);">
+              未找到匹配的客户关系数据
+            </td>
+          </tr>
+        `;
+        return;
+      }
+      
+      // 按更新时间倒序排序
+      customers.sort((a, b) => b.create_time - a.create_time);
+      
+      // 分页
+      const pageSize = parseInt(document.getElementById('customersPageSize').value || '10', 10);
+      const pageNoInput = document.getElementById('customersPageNo');
+      let pageNo = parseInt(pageNoInput.value || '1', 10);
+      const total = customers.length;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (pageNo > totalPages) pageNo = totalPages;
+      if (pageNo < 1) pageNo = 1;
+      pageNoInput.value = String(pageNo);
+
+      const start = (pageNo - 1) * pageSize;
+      const pageItems = customers.slice(start, start + pageSize);
+
+      pageItems.forEach((customer, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${customer.customer_name}</td>
+          <td>${customer.customer_code}</td>
+          <td>${customer.salesperson}</td>
+          <td>${customer.paypal_account}</td>
+          <td class="nowrap">${new Date(customer.create_time).toLocaleString()}</td>
+          <td>${customer.operator || '-'}</td>
+          <td>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn" data-action="edit" data-index="${idx}">${i18nDict[getLang()].edit}</button>
+              <button class="btn danger" data-action="delete" data-index="${idx}">${i18nDict[getLang()].delete}</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // 分页交互
+      document.getElementById('customersInfo').textContent = `共 ${total} 条，第 ${pageNo}/${totalPages} 页`;
+      document.getElementById('customersPrev').onclick = () => { if (pageNo > 1) { pageNoInput.value = String(pageNo - 1); renderFilteredCustomers(customers); } };
+      document.getElementById('customersNext').onclick = () => { if (pageNo < totalPages) { pageNoInput.value = String(pageNo + 1); renderFilteredCustomers(customers); } };
+      document.getElementById('customersPageSize').onchange = () => { pageNoInput.value = '1'; renderFilteredCustomers(customers); };
+      pageNoInput.onchange = () => { renderFilteredCustomers(customers); };
+    }
+
+    // 初始化虚拟数据
+    function initSampleData() {
+      const customers = loadCustomers();
+      if (customers.length === 0) {
+        const sampleCustomers = [
+          {
+            customer_name: '上海贸易有限公司',
+            customer_code: 'SH001',
+            salesperson: '张经理',
+            paypal_account: 'Main Live Account',
+            create_time: Date.now() - 30 * 24 * 60 * 60 * 1000, // 30天前
+            operator: 'admin',
+          },
+          {
+            customer_name: '广州电子科技',
+            customer_code: 'GZ002',
+            salesperson: '李销售',
+            paypal_account: 'Main Live Account',
+            create_time: Date.now() - 25 * 24 * 60 * 60 * 1000, // 25天前
+            operator: 'admin',
+          },
+          {
+            customer_name: '深圳创新科技',
+            customer_code: 'SZ003',
+            salesperson: '王业务',
+            paypal_account: 'Test Sandbox Account',
+            create_time: Date.now() - 20 * 24 * 60 * 60 * 1000, // 20天前
+            operator: 'admin',
+          },
+          {
+            customer_name: '北京国际贸易',
+            customer_code: 'BJ004',
+            salesperson: '赵经理',
+            paypal_account: 'Main Live Account',
+            create_time: Date.now() - 15 * 24 * 60 * 60 * 1000, // 15天前
+            operator: 'admin',
+          },
+          {
+            customer_name: '杭州网络科技',
+            customer_code: 'HZ005',
+            salesperson: '陈销售',
+            paypal_account: 'Test Sandbox Account',
+            create_time: Date.now() - 10 * 24 * 60 * 60 * 1000, // 10天前
+            operator: 'admin',
+          },
+        ];
+        saveCustomers(sampleCustomers);
+      }
+    }
+
+    // 模态框控制
+    function showModal(title) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('customerModal').classList.add('show');
+      document.body.style.overflow = 'hidden';
+    }
+    
+    function hideModal() {
+      document.getElementById('customerModal').classList.remove('show');
+      document.body.style.overflow = 'auto';
+      document.getElementById('editingIndex').value = '';
+      fillForm({});
+    }
+
+    function init() {
+      const lang = getLang();
+      setLang(lang);
+      const langSelectEl = document.getElementById('langSelect');
+      if (langSelectEl) {
+        langSelectEl.value = lang;
+        langSelectEl.addEventListener('change', (e) => setLang(e.target.value));
+      }
+      
+      // 填充筛选下拉与账户校验
+      const allAccounts = populateFilterPaypalSelect();
+      if (allAccounts.length === 0) {
+        alert(i18nDict[getLang()].noPaypalAccounts);
+      }
+      
+      // 初始化虚拟数据
+      initSampleData();
+      
+      // 新增客户关系按钮
+      document.getElementById('addCustomerBtn').addEventListener('click', () => {
+        // 新增：允许编辑名称与代号，且PayPal下拉仅展示未占用账户
+        document.getElementById('editingIndex').value = '';
+        document.getElementById('customer_name').disabled = false;
+        document.getElementById('customer_code').disabled = false;
+        fillForm({});
+        populateFormPaypalSelect('');
+        showModal(i18nDict[getLang()].addCustomer);
+      });
+      
+      // 模态框关闭
+      document.getElementById('modalClose').addEventListener('click', hideModal);
+      document.getElementById('cancelBtn').addEventListener('click', hideModal);
+      
+      // 客户表单提交
+      document.getElementById('customerForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const customer = readForm();
+        
+        if (!customer.customer_name || !customer.customer_code || !customer.salesperson || !customer.paypal_account) {
+          alert('请填写所有必填字段');
+          return;
+        }
+        
+        const idx = document.getElementById('editingIndex').value;
+        const customers = loadCustomers();
+        // 账号唯一性校验
+        const isUsedByOther = customers.some((c, i) => c.paypal_account === customer.paypal_account && String(i) !== String(idx || ''));
+        if (isUsedByOther) {
+          alert(i18nDict[getLang()].accountAlreadyLinked);
+          return;
+        }
+
+        if (idx) {
+          // 编辑模式：仅允许修改业务员与PayPal账户；更新时间与操作人更新
+          const original = customers[Number(idx)];
+          original.salesperson = customer.salesperson;
+          original.paypal_account = customer.paypal_account;
+          original.create_time = Date.now();
+          original.operator = 'admin';
+          customers[Number(idx)] = original;
+          alert(i18nDict[getLang()].customerUpdated);
+        } else {
+          // 新增模式：设置时间与操作人
+          customers.push({
+            ...customer,
+            create_time: Date.now(),
+            operator: 'admin',
+          });
+          alert(i18nDict[getLang()].customerAdded);
+        }
+        
+        saveCustomers(customers);
+        hideModal();
+        renderCustomers();
+        document.getElementById('searchInfo').textContent = '';
+      });
+      
+      // 搜索按钮
+      document.getElementById('btnSearch').addEventListener('click', filterCustomers);
+      
+      // 重置筛选按钮
+      document.getElementById('btnResetFilters').addEventListener('click', () => {
+        document.getElementById('f_customer_name').value = '';
+        document.getElementById('f_customer_code').value = '';
+        document.getElementById('f_salesperson').value = '';
+        document.getElementById('f_paypal_account').value = '';
+        document.getElementById('searchInfo').textContent = '';
+        const pageInput = document.getElementById('customersPageNo');
+        if (pageInput) pageInput.value = '1';
+        renderCustomers();
+      });
+      
+      // 客户关系操作事件委托
+      document.querySelector('#customersTable tbody').addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        
+        const idx = Number(btn.getAttribute('data-index'));
+        const action = btn.getAttribute('data-action');
+        const customers = loadCustomers();
+        const customer = customers[idx];
+        
+        if (!customer) return;
+        
+        if (action === 'edit') {
+          document.getElementById('editingIndex').value = String(idx);
+          // 编辑：锁定客户名称与代号，只能改业务员与PayPal账户
+          document.getElementById('customer_name').disabled = true;
+          document.getElementById('customer_code').disabled = true;
+          populateFormPaypalSelect(customer.paypal_account);
+          fillForm(customer);
+          showModal(`${i18nDict[getLang()].edit} - ${customer.customer_name}`);
+        }
+        
+        if (action === 'delete') {
+          // 打开删除确认弹窗（单次确认）
+          pendingDeleteIndex = idx;
+          document.getElementById('deleteMessage').textContent = `确认删除客户关系 "${customer.customer_name}" 吗？`;
+          document.getElementById('delPrimaryBtn').textContent = '确定删除';
+          document.getElementById('deleteConfirmModal').classList.add('show');
+          document.body.style.overflow = 'hidden';
+        }
+      });
+      
+      // 点击模态框外部关闭
+      document.getElementById('customerModal').addEventListener('click', (e) => {
+        if (e.target.id === 'customerModal') {
+          hideModal();
+        }
+      });
+
+      // 删除确认模态框事件
+      document.getElementById('deleteConfirmModal').addEventListener('click', (e) => {
+        if (e.target.id === 'deleteConfirmModal') {
+          hideDeleteModal();
+        }
+      });
+      document.getElementById('delModalClose').addEventListener('click', hideDeleteModal);
+      document.getElementById('delCancelBtn').addEventListener('click', hideDeleteModal);
+      document.getElementById('delPrimaryBtn').addEventListener('click', handleDeleteConfirm);
+      
+      // 初始渲染
+      renderCustomers();
+    }
+
+    init();
+
+    // 删除确认逻辑（单次确认）
+    let pendingDeleteIndex = null;
+    function hideDeleteModal() {
+      document.getElementById('deleteConfirmModal').classList.remove('show');
+      document.body.style.overflow = 'auto';
+      pendingDeleteIndex = null;
+    }
+    function handleDeleteConfirm() {
+      const customers = loadCustomers();
+      const customer = customers[pendingDeleteIndex];
+      if (!customer) { hideDeleteModal(); return; }
+      // 真正删除
+      customers.splice(pendingDeleteIndex, 1);
+      saveCustomers(customers);
+      renderCustomers();
+      hideDeleteModal();
+      alert(i18nDict[getLang()].customerDeleted);
+    }
+  </script>
+</body>
+</html>

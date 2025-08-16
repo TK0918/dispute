@@ -1,0 +1,2830 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PayPal 拒付处理</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #fafafa;
+      --muted: #6b7280;
+      --text: #111827;
+      --primary: #3b82f6;
+      --primary-600: #2563eb;
+      --danger: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background: var(--bg);
+      color: var(--text);
+      overflow: auto;
+      line-height: 1.6;
+      padding-left: 220px; /* 为左侧菜单让出空间 */
+    }
+    header {
+      display: block;
+      height: 0;
+      padding: 0;
+      border: none;
+      box-shadow: none;
+      background: transparent;
+    }
+    .brand { font-weight: 700; color: var(--text); }
+    
+            /* 主导航菜单 */
+        .main-nav {
+          display: flex;
+          flex-direction: column;
+          gap: 0;
+          align-items: stretch;
+          width: 200px;
+          background: var(--card);
+          border-right: 1px solid var(--border);
+          height: 100vh;
+          position: fixed;
+          left: 0;
+          top: 0;
+          padding-top: 0;
+        }
+        .nav-group { display: flex; flex-direction: column; gap: 0; }
+        .nav-group-title {
+          padding: 12px 20px;
+          color: var(--muted);
+          font-weight: 700;
+          letter-spacing: 0.3px;
+          border-bottom: 1px solid var(--border);
+        }
+        .nav-item {
+          padding: 16px 20px;
+          text-decoration: none;
+          color: var(--muted);
+          font-weight: 500;
+          border-right: 3px solid transparent;
+          transition: all 0.2s;
+          position: relative;
+          text-align: left;
+        }
+        .nav-item.child { padding-left: 36px; }
+        .nav-item:hover {
+          color: var(--text);
+          background: rgba(59, 130, 246, 0.05);
+        }
+        .nav-item.active {
+          color: var(--primary);
+          border-right-color: var(--primary);
+          background: rgba(59, 130, 246, 0.1);
+        }
+    
+    .lang-switch { display: inline-flex; gap: 8px; align-items: center; }
+            .container { 
+          max-width: 1400px; 
+          margin: 0 auto; 
+          padding: 20px; 
+        }
+    
+    /* 顶部操作栏 */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .top-bar-left { display: flex; align-items: center; gap: 16px; }
+    .top-bar-left h1 { margin: 0; font-size: 20px; font-weight: 700; color: var(--text); }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+    }
+    .top-bar-right {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+    
+    /* 卡片样式 */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      margin-bottom: 24px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .card-header h2 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--text);
+      font-weight: 600;
+    }
+    .count {
+      background: var(--primary);
+      color: white;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .dispute-id {
+      background: #f3f4f6;
+      color: var(--text);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: monospace;
+    }
+    
+    /* 搜索区域 */
+    .search-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .search-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .search-info {
+      margin-top: 16px;
+      padding: 12px;
+      background: #f9fafb;
+      border-radius: 6px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    
+    /* 内容布局 */
+    .content-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    
+    /* 表单字段 */
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    input[type="text"], select, input[type="datetime-local"] {
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      font-size: 14px;
+    }
+    input[type="text"]:focus, select:focus, input[type="datetime-local"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    
+    /* 按钮样式 */
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { 
+      padding: 10px 16px; 
+      border-radius: 6px; 
+      border: 1px solid var(--border); 
+      background: var(--bg); 
+      color: var(--text); 
+      cursor: pointer; 
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .btn:hover {
+      background: #f3f4f6;
+      border-color: #d1d5db;
+    }
+    .btn.primary { 
+      background: var(--primary); 
+      border-color: var(--primary); 
+      color: white; 
+    }
+    .btn.primary:hover { 
+      background: var(--primary-600); 
+      border-color: var(--primary-600); 
+    }
+    .btn.danger { 
+      background: #fef2f2; 
+      border-color: #fecaca; 
+      color: var(--danger); 
+    }
+    .btn.danger:hover {
+      background: #fee2e2;
+      border-color: #fca5a5;
+    }
+    .btn.success { 
+      background: #f0fdf4; 
+      border-color: #bbf7d0; 
+      color: var(--success); 
+    }
+    .btn.success:hover {
+      background: #dcfce7;
+      border-color: #86efac;
+    }
+    
+    /* 表格样式 */
+    .table-container {
+      overflow-x: auto;
+    }
+    .table { width: 100%; border-collapse: collapse; }
+    .table th, .table td { 
+      padding: 12px 8px; 
+      border-bottom: 1px solid var(--border); 
+      font-size: 13px; 
+      text-align: left; 
+    }
+    .table th { 
+      color: var(--muted); 
+      font-weight: 600; 
+      background: #f9fafb; 
+    }
+    .table tbody tr:hover {
+      background: #f9fafb;
+    }
+    /* 分页 */
+    .pagination {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: flex-end;
+      padding-top: 12px;
+    }
+    .pagination .info { color: var(--muted); font-size: 12px; margin-right: 8px; }
+    .pagination select, .pagination input[type="number"] {
+      padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg);
+    }
+    .pagination .btn {
+      padding: 6px 10px; font-size: 12px;
+    }
+    
+    /* 状态标识 */
+    .muted { color: var(--muted); font-size: 12px; }
+    .nowrap { white-space: nowrap; }
+    .pill { 
+      padding: 2px 8px; 
+      border-radius: 999px; 
+      border: 1px solid var(--border); 
+      background: #f3f4f6;
+      font-size: 11px;
+      font-weight: 500;
+    }
+    
+    /* Tab页面样式 */
+    .tab-container {
+      margin-bottom: 24px;
+    }
+    
+    .tab-header {
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    
+    .tab-btn {
+      padding: 16px 24px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      border-bottom: 3px solid transparent;
+      position: relative;
+    }
+    
+    .tab-btn:hover {
+      color: var(--text);
+      background: rgba(59, 130, 246, 0.05);
+    }
+    
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: rgba(59, 130, 246, 0.1);
+    }
+    
+    .tab-content {
+      display: none;
+    }
+    
+    .tab-content.active {
+      display: block;
+    }
+    
+    /* 详情页面样式 */
+    .detail-page {
+      margin-top: 24px;
+    }
+    
+    .detail-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .detail-header h2 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    
+    .detail-sections {
+      display: grid;
+      gap: 24px;
+    }
+    
+    /* 排序表头样式 */
+    .table th[data-sort] {
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+    }
+    
+    .table th[data-sort]:hover {
+      background: #e5e7eb;
+    }
+    
+    .table th[data-sort]::after {
+      content: '↕';
+      position: absolute;
+      right: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    
+    .table th[data-sort].sort-asc::after {
+      content: '↑';
+      color: var(--primary);
+    }
+    
+    .table th[data-sort].sort-desc::after {
+      content: '↓';
+      color: var(--primary);
+    }
+    
+    /* 可点击事件ID样式 */
+    .clickable-event-id {
+      color: var(--primary);
+      text-decoration: underline;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    
+    .clickable-event-id:hover {
+      color: var(--primary-600);
+      text-decoration: none;
+    }
+    
+    /* 详情区域 */
+    .dispute-detail {
+      position: sticky;
+      top: 24px;
+      max-height: calc(100vh - 200px);
+      overflow-y: auto;
+    }
+    
+    /* 阶段标签 */
+    .stage-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+    .stage-tab { 
+      padding: 8px 16px; 
+      border: none; 
+      border-radius: 6px; 
+      cursor: pointer; 
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+      border-bottom: 2px solid transparent;
+    }
+    .stage-tab:hover {
+      color: var(--text);
+      background: #f3f4f6;
+    }
+    .stage-tab.active { 
+      color: var(--primary);
+      background: #eff6ff;
+      border-bottom-color: var(--primary);
+    }
+    
+    /* 操作按钮组 */
+    .action-group {
+      margin-bottom: 20px;
+      padding: 16px;
+      background: #f9fafb;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .action-group h4 {
+      margin: 0 0 12px 0;
+      font-size: 14px;
+      color: var(--text);
+      font-weight: 600;
+    }
+    .action-buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .split { height: 1px; background: var(--border); margin: 8px 0; }
+    
+    /* 模态框样式 */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+    }
+    .modal.show {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-content {
+      background: var(--bg);
+      border-radius: 12px;
+      width: 90%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-header h3 {
+      margin: 0;
+      font-size: 18px;
+      color: var(--text);
+    }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      color: var(--muted);
+      padding: 0;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+    }
+    .modal-close:hover {
+      background: #f3f4f6;
+      color: var(--text);
+    }
+    .modal-body {
+      padding: 24px;
+    }
+    
+            /* 响应式设计 */
+        @media (max-width: 1200px) {
+          body { padding-left: 20px; }
+          .main-nav {
+            width: 180px;
+          }
+          .content-layout {
+            grid-template-columns: 1fr;
+          }
+          .dispute-detail {
+            position: static;
+            max-height: none;
+          }
+        }
+        @media (max-width: 768px) {
+          body { padding-left: 0; }
+          .main-nav {
+            width: 100%;
+            height: auto;
+            position: relative;
+            padding-top: 0;
+            border-right: none;
+            border-bottom: 1px solid var(--border);
+            flex-direction: row;
+            overflow-x: auto;
+          }
+          .nav-item {
+            white-space: nowrap;
+            border-right: none;
+            border-bottom: 2px solid transparent;
+          }
+          .nav-item.active {
+            border-right-color: transparent;
+            border-bottom-color: var(--primary);
+          }
+          .top-bar {
+            flex-direction: column;
+            gap: 16px;
+            align-items: flex-start;
+          }
+          .search-grid {
+            grid-template-columns: 1fr;
+          }
+          .search-actions {
+            flex-direction: column;
+            align-items: stretch;
+          }
+        }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">PayPal 管理系统</div>
+    <nav class="main-nav">
+      <div class="nav-group">
+        <div class="nav-group-title">PayPal</div>
+        <a href="./disputes.html" class="nav-item child active" data-i18n="navDisputes">拒付处理</a>
+        <a href="./settings.html" class="nav-item child" data-i18n="navSettings">账户设置</a>
+        <a href="./customers.html" class="nav-item child" data-i18n="navCustomers">客户管理</a>
+      </div>
+    </nav>
+    
+  </header>
+  <div class="container">
+    <!-- 顶部操作栏 -->
+    <div class="top-bar">
+      <div class="top-bar-left">
+        <h1 data-i18n="pageTitle">PayPal 拒付处理</h1>
+      </div>
+      <div class="top-bar-right"></div>
+    </div>
+
+    <!-- Tab页面 -->
+    <div class="tab-container">
+      <div class="tab-header">
+        <button class="tab-btn active" data-tab="unfinished" data-i18n="tabUnfinished">未完结</button>
+        <button class="tab-btn" data-tab="finished" data-i18n="tabFinished">已完结</button>
+      </div>
+      
+      <!-- 未完结Tab页面 -->
+      <div class="tab-content active" id="unfinishedTab">
+        <!-- 筛选区域 -->
+        <section class="card">
+          <div class="card-header">
+            <h2 data-i18n="searchTitle">搜索筛选</h2>
+          </div>
+          <div class="search-grid">
+            <div class="field">
+              <label data-i18n="customerName">客户名称</label>
+              <input id="f_customer_name" type="text" placeholder="输入客户名称" />
+            </div>
+            <div class="field">
+              <label data-i18n="paypalAccountName">PayPal账户名</label>
+              <input id="f_paypal_account_name" type="text" placeholder="输入PayPal账户名" />
+            </div>
+            <div class="field">
+              <label data-i18n="paypalAccountId">PayPal账户ID</label>
+              <input id="f_paypal_account_id" type="text" placeholder="输入PayPal账户ID" />
+            </div>
+            <div class="field">
+              <label data-i18n="type">类型</label>
+              <select id="f_type">
+                <option value="">全部类型</option>
+                <option value="补偿申请">补偿申请</option>
+                <option value="退单">退单</option>
+                <option value="ACH撤销">ACH撤销</option>
+                <option value="ACH退货">ACH退货</option>
+                <option value="退单前提醒">退单前提醒</option>
+                <option value="查询">查询</option>
+              </select>
+            </div>
+            <div class="field">
+              <label data-i18n="reason">原因</label>
+              <select id="f_reason">
+                <option value="">全部原因</option>
+                <option value="ITEM_NOT_RECEIVED">物品未收到</option>
+                <option value="ITEM_NOT_AS_DESCRIBED">物品与描述不符</option>
+                <option value="UNAUTHORIZED_TRANSACTION">未经授权的交易</option>
+                <option value="REFUND_NOT_RECEIVED">未收到退款或退费</option>
+                <option value="DUPLICATE_PAYMENT">重复付款</option>
+                <option value="INCORRECT_AMOUNT_OR_DATE">金额或日期不正确</option>
+                <option value="PAID_BY_OTHER_MEANS">已通过其他方式付款</option>
+                <option value="CHARGED_FOR_CANCELED_RECURRING">因已取消的定期付款被扣款</option>
+                <option value="REMITTANCE_ISSUE">汇款问题</option>
+                <option value="OTHER">其他</option>
+              </select>
+            </div>
+          </div>
+          <div class="search-actions">
+            <button class="btn primary" id="btnSearchUnfinished" data-i18n="search">搜索</button>
+            <button class="btn" id="btnResetFiltersUnfinished" data-i18n="resetFilters">重置筛选</button>
+          </div>
+        </section>
+
+        <!-- 未完结列表 -->
+        <section class="card">
+          <div class="card-header">
+            <h2 data-i18n="unfinishedListTitle">未完结列表</h2>
+            <span class="count" id="unfinishedCount">0</span>
+          </div>
+          <div class="table-container">
+            <table class="table" id="unfinishedTable">
+              <thead>
+                <tr>
+                  <th>客户名称</th>
+                  <th>PayPal账户名</th>
+                  <th>PayPal账户ID</th>
+                  <th>事件ID</th>
+                  <th>类型</th>
+                  <th>原因</th>
+                  <th data-sort="remaining_time">剩余回复时间（小时）</th>
+                  <th>金额</th>
+                  <th data-sort="last_update_time">上次更新时间</th>
+                  <th data-sort="due_time">到期时间</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <div class="pagination" id="unfinishedPager">
+              <span class="info" id="unfinishedInfo"></span>
+              <label>每页</label>
+              <select id="unfinishedPageSize">
+                <option value="10" selected>10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+              </select>
+              <button class="btn" id="unfinishedPrev">上一页</button>
+              <input type="number" id="unfinishedPageNo" min="1" value="1" style="width:64px" />
+              <button class="btn" id="unfinishedNext">下一页</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 已完结Tab页面 -->
+      <div class="tab-content" id="finishedTab">
+        <!-- 筛选区域 -->
+        <section class="card">
+          <div class="card-header">
+            <h2 data-i18n="searchTitle">搜索筛选</h2>
+          </div>
+          <div class="search-grid">
+            <div class="field">
+              <label data-i18n="customerName">客户名称</label>
+              <input id="f_finished_customer_name" type="text" placeholder="输入客户名称" />
+            </div>
+            <div class="field">
+              <label data-i18n="paypalAccountName">PayPal账户名</label>
+              <input id="f_finished_paypal_account_name" type="text" placeholder="输入PayPal账户名" />
+            </div>
+            <div class="field">
+              <label data-i18n="paypalAccountId">PayPal账户ID</label>
+              <input id="f_finished_paypal_account_id" type="text" placeholder="输入PayPal账户ID" />
+            </div>
+            <div class="field">
+              <label data-i18n="type">类型</label>
+              <select id="f_finished_type">
+                <option value="">全部类型</option>
+                <option value="补偿申请">补偿申请</option>
+                <option value="退单">退单</option>
+                <option value="ACH撤销">ACH撤销</option>
+                <option value="ACH退货">ACH退货</option>
+                <option value="退单前提醒">退单前提醒</option>
+                <option value="查询">查询</option>
+              </select>
+            </div>
+            <div class="field">
+              <label data-i18n="reason">原因</label>
+              <select id="f_finished_reason">
+                <option value="">全部原因</option>
+                <option value="ITEM_NOT_RECEIVED">物品未收到</option>
+                <option value="ITEM_NOT_AS_DESCRIBED">物品与描述不符</option>
+                <option value="UNAUTHORIZED_TRANSACTION">未经授权的交易</option>
+                <option value="REFUND_NOT_RECEIVED">未收到退款或退费</option>
+                <option value="DUPLICATE_PAYMENT">重复付款</option>
+                <option value="INCORRECT_AMOUNT_OR_DATE">金额或日期不正确</option>
+                <option value="PAID_BY_OTHER_MEANS">已通过其他方式付款</option>
+                <option value="CHARGED_FOR_CANCELED_RECURRING">因已取消的定期付款被扣款</option>
+                <option value="REMITTANCE_ISSUE">汇款问题</option>
+                <option value="OTHER">其他</option>
+              </select>
+            </div>
+          </div>
+          <div class="search-actions">
+            <button class="btn primary" id="btnSearchFinished" data-i18n="search">搜索</button>
+            <button class="btn" id="btnResetFiltersFinished" data-i18n="resetFilters">重置筛选</button>
+          </div>
+        </section>
+
+        <!-- 已完结列表 -->
+        <section class="card">
+          <div class="card-header">
+            <h2 data-i18n="finishedListTitle">已完结列表</h2>
+            <span class="count" id="finishedCount">0</span>
+          </div>
+          <div class="table-container">
+            <table class="table" id="finishedTable">
+              <thead>
+                <tr>
+                  <th>客户名称</th>
+                  <th>PayPal账户名</th>
+                  <th>PayPal账户ID</th>
+                  <th>事件ID</th>
+                  <th>类型</th>
+                  <th>原因</th>
+                  <th>状态</th>
+                  <th>金额</th>
+                  <th data-sort="last_update_time">上次更新时间</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <div class="pagination" id="finishedPager">
+              <span class="info" id="finishedInfo"></span>
+              <label>每页</label>
+              <select id="finishedPageSize">
+                <option value="10" selected>10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+              </select>
+              <button class="btn" id="finishedPrev">上一页</button>
+              <input type="number" id="finishedPageNo" min="1" value="1" style="width:64px" />
+              <button class="btn" id="finishedNext">下一页</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- 详情页面 -->
+    <div class="detail-page" id="detailPage" style="display: none;">
+      <div class="detail-header">
+        <button class="btn" id="btnBackToList" data-i18n="backToList">返回列表</button>
+        <h2 id="detailPageTitle">事件详情</h2>
+      </div>
+      
+      <!-- 未完结详情内容 -->
+      <div id="unfinishedDetailContent" style="display: none;">
+        <div class="detail-sections">
+          <!-- 事件详情 -->
+          <section class="card">
+            <div class="card-header">
+              <h3>事件详情</h3>
+            </div>
+            <div id="un_eventDetailContent"></div>
+          </section>
+
+          <!-- 事件时间线 -->
+          <section class="card">
+            <div class="card-header">
+              <h3>事件时间线</h3>
+            </div>
+            <div id="un_eventTimelineContent"></div>
+          </section>
+
+          <!-- 物品详情 -->
+          <section class="card">
+            <div class="card-header">
+              <h3>物品详情</h3>
+            </div>
+            <div id="un_itemDetailContent"></div>
+          </section>
+
+          <!-- 对话 -->
+          <section class="card">
+            <div class="card-header">
+              <h3>对话</h3>
+            </div>
+            <div id="un_conversationContent"></div>
+          </section>
+
+          <!-- 其他操作 -->
+          <section class="card">
+            <div class="card-header">
+              <h3>其他操作</h3>
+            </div>
+            <div id="un_otherActions"></div>
+          </section>
+        </div>
+      </div>
+      
+      <!-- 已完结详情内容 -->
+      <div id="finishedDetailContent" style="display: none;">
+        <div class="detail-sections">
+          <!-- 事件详情 -->
+          <section class="card">
+            <div class="card-header">
+              <h3 data-i18n="eventDetail">事件详情</h3>
+            </div>
+            <div id="eventDetailContent">
+              <!-- 动态内容 -->
+            </div>
+          </section>
+          
+          <!-- 事件时间线 -->
+          <section class="card">
+            <div class="card-header">
+              <h3 data-i18n="eventTimeline">事件时间线</h3>
+            </div>
+            <div id="eventTimelineContent">
+              <!-- 动态内容 -->
+            </div>
+          </section>
+
+          <!-- 物品详情 -->
+          <section class="card">
+            <div class="card-header">
+              <h3>物品详情</h3>
+            </div>
+            <div id="itemDetailContent"></div>
+          </section>
+          
+          <!-- 对话 -->
+          <section class="card">
+            <div class="card-header">
+              <h3 data-i18n="conversation">对话</h3>
+            </div>
+            <div id="conversationContent">
+              <!-- 动态内容 -->
+            </div>
+          </section>
+
+          <!-- 其他操作 -->
+          <section class="card">
+            <div class="card-header">
+              <h3>其他操作</h3>
+            </div>
+            <div id="otherActions"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- 操作模态框 -->
+    <div class="modal" id="actionModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="modalTitle">操作</h3>
+          <button class="modal-close" id="modalClose">&times;</button>
+        </div>
+        <div class="modal-body" id="modalBody">
+          <!-- 动态内容 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const i18nDict = {
+      zh: {
+        language: '语言',
+        navCustomers: '客户管理',
+        navDisputes: '拒付处理',
+        navSettings: '账户设置',
+        pageTitle: 'PayPal 拒付处理',
+        pageSubtitle: '管理您的 PayPal 争议案件，按完结状态分类处理',
+        searchTitle: '搜索筛选',
+        tabUnfinished: '未完结',
+        tabFinished: '已完结',
+        unfinishedListTitle: '未完结列表',
+        finishedListTitle: '已完结列表',
+        customerName: '客户名称',
+        paypalAccountName: 'PayPal账户名',
+        paypalAccountId: 'PayPal账户ID',
+        type: '类型',
+        reason: '原因',
+        status: '状态',
+        amount: '金额',
+        lastUpdateTime: '上次更新时间',
+        dueTime: '到期时间',
+        remainingTime: '剩余回复时间（小时）',
+        search: '搜索',
+        resetFilters: '重置筛选',
+        backToList: '返回列表',
+        unfinishedDetailHint: '未完结事件详情内容待定',
+        eventDetail: '事件详情',
+        eventTimeline: '事件时间线',
+        conversation: '对话',
+        // 状态枚举
+        statusWon: '胜诉',
+        statusLost: '败诉',
+        // 类型枚举
+        typeInquiry: 'Inquiry',
+        typeClaim: 'Claim',
+        typeChargeback: 'Chargeback',
+        typeArbitration: 'Arbitration',
+        // 原因枚举
+        reasonItemNotReceived: '物品未收到',
+        reasonItemNotAsDescribed: '物品与描述不符',
+        reasonUnauthorized: '未经授权的交易',
+        reasonRefundNotReceived: '未收到退款或退费',
+        reasonDuplicatePayment: '重复付款',
+        reasonIncorrectAmountOrDate: '金额或日期不正确',
+        reasonPaidByOtherMeans: '已通过其他方式付款',
+        reasonChargedForCanceledRecurring: '因已取消的定期付款被扣款',
+        reasonRemittanceIssue: '汇款问题',
+        reasonOther: '其他',
+      },
+      en: {
+        language: 'Language',
+        navCustomers: 'Customer Management',
+        navDisputes: 'Disputes Desk',
+        navSettings: 'Account Settings',
+        pageTitle: 'PayPal Disputes Desk',
+        pageSubtitle: 'Manage your PayPal dispute cases by completion status',
+        searchTitle: 'Search & Filter',
+        tabUnfinished: 'Unfinished',
+        tabFinished: 'Finished',
+        unfinishedListTitle: 'Unfinished List',
+        finishedListTitle: 'Finished List',
+        customerName: 'Customer Name',
+        paypalAccountName: 'PayPal Account Name',
+        paypalAccountId: 'PayPal Account ID',
+        type: 'Type',
+        reason: 'Reason',
+        status: 'Status',
+        amount: 'Amount',
+        lastUpdateTime: 'Last Update Time',
+        dueTime: 'Due Time',
+        remainingTime: 'Remaining Time (Hours)',
+        search: 'Search',
+        resetFilters: 'Reset Filters',
+        backToList: 'Back to List',
+        unfinishedDetailHint: 'Unfinished event detail content pending',
+        eventDetail: 'Event Detail',
+        eventTimeline: 'Event Timeline',
+        conversation: 'Conversation',
+        // Status enum
+        statusWon: 'Won',
+        statusLost: 'Lost',
+        // Type enum
+        typeInquiry: 'Inquiry',
+        typeClaim: 'Claim',
+        typeChargeback: 'Chargeback',
+        typeArbitration: 'Arbitration',
+        // Reason enum
+        reasonItemNotReceived: 'Item not received',
+        reasonItemNotAsDescribed: 'Item not as described',
+        reasonUnauthorized: 'Unauthorized transaction',
+        reasonRefundNotReceived: 'Refund or reimbursement not received',
+        reasonDuplicatePayment: 'Duplicate payment',
+        reasonIncorrectAmountOrDate: 'Incorrect amount or date',
+        reasonPaidByOtherMeans: 'Paid by other means',
+        reasonChargedForCanceledRecurring: 'Charged for canceled recurring payment',
+        reasonRemittanceIssue: 'Remittance issue',
+        reasonOther: 'Other',
+      }
+    };
+
+    const LS_KEYS = {
+      ACCOUNTS: 'pp_accounts',
+      TOKEN_CACHE: 'pp_token_cache',
+      LANG: 'pp_lang',
+    };
+
+    function getLang() { return localStorage.getItem(LS_KEYS.LANG) || 'zh'; }
+    function setLang(lang) {
+      localStorage.setItem(LS_KEYS.LANG, lang);
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      for (const el of document.querySelectorAll('[data-i18n]')) {
+        const key = el.getAttribute('data-i18n');
+        const t = i18nDict[lang][key];
+        if (t) el.textContent = t;
+      }
+    }
+
+    // 货币符号映射与统一展示
+    function getCurrencySymbol(code) {
+      const map = {
+        'USD': '$', 'EUR': '€', 'GBP': '£', 'CNY': '¥', 'JPY': '¥',
+        'HKD': 'HK$', 'TWD': 'NT$', 'CAD': 'C$', 'AUD': 'A$', 'CHF': 'CHF',
+        'SEK': 'kr', 'NOK': 'kr', 'DKK': 'kr', 'RUB': '₽', 'INR': '₹'
+      };
+      return map[code] || '';
+    }
+    function formatAmountDisplay(code, amount) {
+      const num = parseFloat(amount || 0);
+      const fixed = Number.isFinite(num) ? num.toFixed(2) : '0.00';
+      const symbol = getCurrencySymbol(code || '');
+      const c = code || '';
+      return `<b>${symbol ? symbol + ' ' : ''}${fixed}${c ? ' ' + c : ''}</b>`;
+    }
+
+    // 将原因枚举值转换为中文显示
+    function getReasonDisplayText(reasonCode) {
+      const reasonMap = {
+        'ITEM_NOT_RECEIVED': '物品未收到',
+        'ITEM_NOT_AS_DESCRIBED': '物品与描述不符',
+        'UNAUTHORIZED_TRANSACTION': '未经授权的交易',
+        'REFUND_NOT_RECEIVED': '未收到退款或退费',
+        'DUPLICATE_PAYMENT': '重复付款',
+        'INCORRECT_AMOUNT_OR_DATE': '金额或日期不正确',
+        'PAID_BY_OTHER_MEANS': '已通过其他方式付款',
+        'CHARGED_FOR_CANCELED_RECURRING': '因已取消的定期付款被扣款',
+        'REMITTANCE_ISSUE': '汇款问题',
+        'OTHER': '其他'
+      };
+      return reasonMap[reasonCode] || reasonCode || '-';
+    }
+
+    // 将类型值统一为中文显示
+    function getTypeDisplayText(typeCode) {
+      const map = {
+        'INQUIRY': '查询',
+        'CLAIM': '补偿申请',
+        'CHARGEBACK': '退单',
+        'ARBITRATION': '退单前提醒',
+      };
+      return map[typeCode] || typeCode || '-';
+    }
+
+    // 模拟数据存储键
+    const MOCK_KEYS = {
+      UNFINISHED_DISPUTES: 'pp_unfinished_disputes',
+      FINISHED_DISPUTES: 'pp_finished_disputes',
+    };
+
+    function loadAccounts() {
+      try { return JSON.parse(localStorage.getItem(LS_KEYS.ACCOUNTS) || '[]'); } catch { return []; }
+    }
+
+    // 加载模拟的未完结争议数据
+    function loadUnfinishedDisputes() {
+      try { 
+        const data = localStorage.getItem(MOCK_KEYS.UNFINISHED_DISPUTES) || '[]';
+        console.log('从localStorage加载未完结数据:', data);
+        const result = JSON.parse(data);
+        console.log('解析后的未完结数据:', result);
+        return result;
+      } catch (e) { 
+        console.error('加载未完结数据失败:', e);
+        return []; 
+      }
+    }
+
+    // 加载模拟的已完结争议数据
+    function loadFinishedDisputes() {
+      try { 
+        const data = localStorage.getItem(MOCK_KEYS.FINISHED_DISPUTES) || '[]';
+        console.log('从localStorage加载已完结数据:', data);
+        const result = JSON.parse(data);
+        console.log('解析后的已完结数据:', result);
+        return result;
+      } catch (e) { 
+        console.error('加载已完结数据失败:', e);
+        return []; 
+      }
+    }
+
+    // 保存模拟数据
+    function saveUnfinishedDisputes(disputes) {
+      console.log('保存未完结数据:', disputes);
+      localStorage.setItem(MOCK_KEYS.UNFINISHED_DISPUTES, JSON.stringify(disputes));
+      console.log('未完结数据已保存到localStorage');
+    }
+
+    function saveFinishedDisputes(disputes) {
+      console.log('保存已完结数据:', disputes);
+      localStorage.setItem(MOCK_KEYS.FINISHED_DISPUTES, JSON.stringify(disputes));
+      console.log('已完结数据已保存到localStorage');
+    }
+
+    // Tab切换功能
+    function switchTab(tabName) {
+      console.log('切换到Tab:', tabName);
+      
+      // 更新Tab按钮状态
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
+      });
+      
+      // 更新Tab内容显示
+      document.querySelectorAll('.tab-content').forEach(content => {
+        const shouldBeActive = content.id === tabName + 'Tab';
+        console.log(`Tab内容 ${content.id} 应该激活: ${shouldBeActive}`);
+        content.classList.toggle('active', shouldBeActive);
+      });
+      
+      // 隐藏详情页面
+      document.getElementById('detailPage').style.display = 'none';
+      
+      // 根据Tab加载对应数据
+      if (tabName === 'unfinished') {
+        console.log('渲染未完结列表');
+        renderUnfinishedList();
+      } else if (tabName === 'finished') {
+        console.log('渲染已完结列表');
+        renderFinishedList();
+      }
+    }
+
+    // 渲染未完结列表
+    function renderUnfinishedList() {
+      console.log('开始渲染未完结列表');
+      const tbody = document.querySelector('#unfinishedTable tbody');
+      const count = document.querySelector('#unfinishedCount');
+      tbody.innerHTML = '';
+      
+      let disputes = loadUnfinishedDisputes();
+      console.log('加载的未完结争议数据:', disputes);
+      
+      // 应用筛选
+      const filters = readUnfinishedFilters();
+      disputes = disputes.filter(d => {
+        if (filters.customer_name && !d.customer_name.toLowerCase().includes(filters.customer_name.toLowerCase())) return false;
+        if (filters.paypal_account_name && !d.paypal_account_name.toLowerCase().includes(filters.paypal_account_name.toLowerCase())) return false;
+        if (filters.paypal_account_id && !d.paypal_account_id.toLowerCase().includes(filters.paypal_account_id.toLowerCase())) return false;
+        if (filters.type && d.type !== filters.type) return false;
+        if (filters.reason && d.reason !== filters.reason) return false;
+        return true;
+      });
+      
+      // 默认按剩余回复时间从小到大排序
+      disputes.sort((a, b) => a.remaining_time - b.remaining_time);
+      
+      count.textContent = disputes.length;
+      
+      if (disputes.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="10" style="text-align: center; padding: 40px; color: var(--muted);">
+              暂无未完结争议数据
+            </td>
+          </tr>
+        `;
+        return;
+      }
+      
+      // 分页
+      const pageSize = parseInt(document.getElementById('unfinishedPageSize').value || '10', 10);
+      const pageNoInput = document.getElementById('unfinishedPageNo');
+      let pageNo = parseInt(pageNoInput.value || '1', 10);
+      const total = disputes.length;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (pageNo > totalPages) pageNo = totalPages;
+      if (pageNo < 1) pageNo = 1;
+      pageNoInput.value = String(pageNo);
+
+      const start = (pageNo - 1) * pageSize;
+      const pageItems = disputes.slice(start, start + pageSize);
+
+      pageItems.forEach(d => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${d.customer_name || '-'}</td>
+          <td>${d.paypal_account_name || '-'}</td>
+          <td>${d.paypal_account_id || '-'}</td>
+          <td><span class="clickable-event-id" onclick="viewUnfinishedDetail('${d.event_id}')">${d.event_id}</span></td>
+          <td>${getTypeDisplayText(d.type)}</td>
+          <td>${getReasonDisplayText(d.reason)}</td>
+          <td>${d.remaining_time || 0}</td>
+          <td>${formatAmountDisplay(d.amount?.currency_code || '', d.amount?.value || '')}</td>
+          <td class="nowrap">${d.last_update_time ? new Date(d.last_update_time).toLocaleString() : '-'}</td>
+          <td class="nowrap">${d.due_time ? new Date(d.due_time).toLocaleString() : '-'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // 分页信息与按钮
+      document.getElementById('unfinishedInfo').textContent = `共 ${total} 条，第 ${pageNo}/${totalPages} 页`;
+      document.getElementById('unfinishedPrev').onclick = () => { if (pageNo > 1) { pageNoInput.value = String(pageNo - 1); renderUnfinishedList(); } };
+      document.getElementById('unfinishedNext').onclick = () => { if (pageNo < totalPages) { pageNoInput.value = String(pageNo + 1); renderUnfinishedList(); } };
+      document.getElementById('unfinishedPageSize').onchange = () => { pageNoInput.value = '1'; renderUnfinishedList(); };
+      pageNoInput.onchange = () => { renderUnfinishedList(); };
+      
+      // 绑定排序事件
+      bindSortEvents('#unfinishedTable', disputes);
+      console.log('未完结列表渲染完成');
+    }
+
+    // 渲染已完结列表
+    function renderFinishedList() {
+      console.log('开始渲染已完结列表');
+      const tbody = document.querySelector('#finishedTable tbody');
+      const count = document.querySelector('#finishedCount');
+      tbody.innerHTML = '';
+      
+      let disputes = loadFinishedDisputes();
+      console.log('加载的已完结争议数据:', disputes);
+      
+      // 应用筛选
+      const filters = readFinishedFilters();
+      disputes = disputes.filter(d => {
+        if (filters.customer_name && !d.customer_name.toLowerCase().includes(filters.customer_name.toLowerCase())) return false;
+        if (filters.paypal_account_name && !d.paypal_account_name.toLowerCase().includes(filters.paypal_account_name.toLowerCase())) return false;
+        if (filters.paypal_account_id && !d.paypal_account_id.toLowerCase().includes(filters.paypal_account_id.toLowerCase())) return false;
+        if (filters.type && d.type !== filters.type) return false;
+        if (filters.reason && d.reason !== filters.reason) return false;
+        return true;
+      });
+      
+      // 默认按上次更新时间倒序排序
+      disputes.sort((a, b) => new Date(b.last_update_time) - new Date(a.last_update_time));
+      
+      count.textContent = disputes.length;
+      
+      if (disputes.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="9" style="text-align: center; padding: 40px; color: var(--muted);">
+              暂无已完结争议数据
+            </td>
+          </tr>
+        `;
+        return;
+      }
+      
+      // 分页
+      const pageSize = parseInt(document.getElementById('finishedPageSize').value || '10', 10);
+      const pageNoInput = document.getElementById('finishedPageNo');
+      let pageNo = parseInt(pageNoInput.value || '1', 10);
+      const total = disputes.length;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (pageNo > totalPages) pageNo = totalPages;
+      if (pageNo < 1) pageNo = 1;
+      pageNoInput.value = String(pageNo);
+
+      const start = (pageNo - 1) * pageSize;
+      const pageItems = disputes.slice(start, start + pageSize);
+
+      pageItems.forEach(d => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${d.customer_name || '-'}</td>
+          <td>${d.paypal_account_name || '-'}</td>
+          <td>${d.paypal_account_id || '-'}</td>
+          <td><span class="clickable-event-id" onclick="viewFinishedDetail('${d.event_id}')">${d.event_id}</span></td>
+          <td>${getTypeDisplayText(d.type)}</td>
+          <td>${getReasonDisplayText(d.reason)}</td>
+          <td><span class="pill ${d.status === 'WON' ? 'success' : 'danger'}">${d.status === 'WON' ? '胜诉' : '败诉'}</span></td>
+          <td>${formatAmountDisplay(d.amount?.currency_code || '', d.amount?.value || '')}</td>
+          <td class="nowrap">${d.last_update_time ? new Date(d.last_update_time).toLocaleString() : '-'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // 分页信息与按钮
+      document.getElementById('finishedInfo').textContent = `共 ${total} 条，第 ${pageNo}/${totalPages} 页`;
+      document.getElementById('finishedPrev').onclick = () => { if (pageNo > 1) { pageNoInput.value = String(pageNo - 1); renderFinishedList(); } };
+      document.getElementById('finishedNext').onclick = () => { if (pageNo < totalPages) { pageNoInput.value = String(pageNo + 1); renderFinishedList(); } };
+      document.getElementById('finishedPageSize').onchange = () => { pageNoInput.value = '1'; renderFinishedList(); };
+      pageNoInput.onchange = () => { renderFinishedList(); };
+      
+      // 绑定排序事件
+      bindSortEvents('#finishedTable', disputes);
+      console.log('已完结列表渲染完成');
+    }
+
+    // 绑定排序事件
+    function bindSortEvents(tableSelector, data) {
+      const table = document.querySelector(tableSelector);
+      const headers = table.querySelectorAll('th[data-sort]');
+      
+      headers.forEach(header => {
+        header.addEventListener('click', () => {
+          const sortField = header.getAttribute('data-sort');
+          const currentSort = header.classList.contains('sort-asc') ? 'asc' : 
+                             header.classList.contains('sort-desc') ? 'desc' : 'none';
+          
+          // 清除其他排序状态
+          headers.forEach(h => {
+            h.classList.remove('sort-asc', 'sort-desc');
+          });
+          
+          // 设置新的排序状态
+          if (currentSort === 'asc') {
+            header.classList.add('sort-desc');
+            sortData(data, sortField, 'desc');
+          } else {
+            header.classList.add('sort-asc');
+            sortData(data, sortField, 'asc');
+          }
+          
+          // 重新渲染列表
+          if (tableSelector === '#unfinishedTable') {
+            renderUnfinishedList();
+          } else {
+            renderFinishedList();
+          }
+        });
+      });
+    }
+
+    // 排序数据
+    function sortData(data, field, direction) {
+      data.sort((a, b) => {
+        let aVal = a[field];
+        let bVal = b[field];
+        
+        // 处理时间字段
+        if (field === 'last_update_time' || field === 'due_time') {
+          aVal = new Date(aVal || 0);
+          bVal = new Date(bVal || 0);
+        }
+        
+        // 处理数字字段
+        if (field === 'remaining_time' || field === 'amount') {
+          aVal = parseFloat(aVal) || 0;
+          bVal = parseFloat(bVal) || 0;
+        }
+        
+        if (direction === 'asc') {
+          return aVal > bVal ? 1 : -1;
+        } else {
+          return aVal < bVal ? 1 : -1;
+        }
+      });
+    }
+
+
+
+
+
+    // 读取未完结筛选条件
+    function readUnfinishedFilters() {
+      return {
+        customer_name: document.getElementById('f_customer_name').value.trim(),
+        paypal_account_name: document.getElementById('f_paypal_account_name').value.trim(),
+        paypal_account_id: document.getElementById('f_paypal_account_id').value.trim(),
+        type: document.getElementById('f_type').value,
+        reason: document.getElementById('f_reason').value,
+      };
+    }
+
+    // 读取已完结筛选条件
+    function readFinishedFilters() {
+      return {
+        customer_name: document.getElementById('f_finished_customer_name').value.trim(),
+        paypal_account_name: document.getElementById('f_finished_paypal_account_name').value.trim(),
+        paypal_account_id: document.getElementById('f_finished_paypal_account_id').value.trim(),
+        type: document.getElementById('f_finished_type').value,
+        reason: document.getElementById('f_finished_reason').value,
+      };
+    }
+
+
+
+
+
+    // 当前详情上下文（用于弹窗预填）
+    let currentDetailContext = null;
+
+    // 查看未完结详情
+    function viewUnfinishedDetail(eventId) {
+      // 隐藏Tab页面，显示详情页面
+      document.querySelector('.tab-container').style.display = 'none';
+      document.getElementById('detailPage').style.display = 'block';
+      
+      // 显示未完结详情内容
+      document.getElementById('unfinishedDetailContent').style.display = 'block';
+      document.getElementById('finishedDetailContent').style.display = 'none';
+      
+      // 更新详情页面标题
+      document.getElementById('detailPageTitle').textContent = `未完结事件详情 - ${eventId}`;
+
+      // 绑定上下文（从列表数据获取金额/币种）
+      try {
+        const d = (loadUnfinishedDisputes() || []).find(x => x.event_id === eventId) || {};
+        currentDetailContext = {
+          eventId,
+          buyerAmount: parseFloat(d?.amount?.value || '0') || 0,
+          currency: d?.amount?.currency_code || 'USD',
+          buyerAddress: '123 Main St, San Jose, CA 95131, US'
+        };
+      } catch(e) { currentDetailContext = { eventId, buyerAmount: 0, currency: 'USD', buyerAddress: '' }; }
+      
+      // 事件详情（示例）
+      document.getElementById('un_eventDetailContent').innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div><div class="muted">事件编号</div><div>${eventId}</div></div>
+          <div><div class="muted">争议金额</div><div>${formatAmountDisplay('USD','99.99')}</div></div>
+          <div><div class="muted">买家信息</div><div>John Doe（john@example.com）</div></div>
+          <div><div class="muted">收货地址</div><div>123 Main St, San Jose, CA 95131, US</div></div>
+          <div><div class="muted">报告日期</div><div>${new Date(Date.now()-24*3600*1000).toLocaleString()}</div></div>
+          <div><div class="muted">账单号</div><div>INV-2025-0001</div></div>
+          <div><div class="muted">交易号</div><div>TXN-123456789</div></div>
+          <div><div class="muted">交易金额</div><div>${formatAmountDisplay('USD','129.99')}</div></div>
+        </div>`;
+
+      // 时间线（示例）
+      document.getElementById('un_eventTimelineContent').innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;gap:12px;align-items:center;">
+            <div style="width:12px;height:12px;border-radius:50%;background:var(--primary);"></div>
+            <div><div>事件创建</div><div class="muted">${new Date(Date.now()-48*3600*1000).toLocaleString()}</div></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center;">
+            <div style="width:12px;height:12px;border-radius:50%;background:var(--warning);"></div>
+            <div><div>买家留言</div><div class="muted">${new Date(Date.now()-24*3600*1000).toLocaleString()}</div></div>
+          </div>
+        </div>`;
+
+      // 物品详情（示例：两条明细，每条包含 物品名称/物品描述/数量/问题）
+      document.getElementById('un_itemDetailContent').innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card" style="margin:0;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+              <div><div class=\"muted\">物品名称</div><div>Wireless Earbuds</div></div>
+              <div><div class=\"muted\">物品描述</div><div>TWS 蓝牙耳机，黑色</div></div>
+              <div><div class=\"muted\">数量</div><div>1</div></div>
+              <div><div class=\"muted\">问题</div><div>物品未收到</div></div>
+            </div>
+          </div>
+          <div class="card" style="margin:0;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+              <div><div class=\"muted\">物品名称</div><div>USB-C Cable</div></div>
+              <div><div class=\"muted\">物品描述</div><div>编织线 1m，灰色</div></div>
+              <div><div class=\"muted\">数量</div><div>2</div></div>
+              <div><div class=\"muted\">问题</div><div>与描述不符</div></div>
+            </div>
+          </div>
+        </div>`;
+
+      // 对话内容（示例）
+      document.getElementById('un_conversationContent').innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="padding:12px;background:#eff6ff;border-radius:6px;">
+            <div style="font-weight:500;margin-bottom:4px;">客户</div>
+            <div>未收到包裹，请尽快处理。</div>
+            <div class="muted" style="font-size:12px;margin-top:4px;">${new Date(Date.now()-20*3600*1000).toLocaleString()}</div>
+          </div>
+          <div style="padding:12px;background:#f9fafb;border-radius:6px;">
+            <div style="font-weight:500;margin-bottom:4px;">客服</div>
+            <div>已联系物流查询，稍后反馈。</div>
+            <div class="muted" style="font-size:12px;margin-top:4px;">${new Date(Date.now()-18*3600*1000).toLocaleString()}</div>
+          </div>
+          <div class="split" style="height:1px;background:var(--border);"></div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <textarea id="un_msgInput" placeholder="输入回复，最多2000字" maxlength="2000" style="padding:10px;border:1px solid var(--border);border-radius:6px;min-height:88px;"></textarea>
+            <div style="display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <input type="file" id="un_fileInput" multiple />
+                <span class="muted" id="un_fileInfo">可选择多个附件</span>
+              </div>
+              <button class="btn primary" id="un_sendMsgBtn">发送</button>
+            </div>
+          </div>
+        </div>`;
+
+      // 绑定对话发送与附件预览
+      const unFileInput = document.getElementById('un_fileInput');
+      const unFileInfo = document.getElementById('un_fileInfo');
+      if (unFileInput && unFileInfo) {
+        unFileInput.onchange = () => {
+          const files = Array.from(unFileInput.files || []);
+          if (files.length === 0) {
+            unFileInfo.textContent = '可选择多个附件';
+          } else {
+            unFileInfo.textContent = `已选择 ${files.length} 个附件：` + files.map(f => f.name).join(', ');
+          }
+        };
+      }
+      const unSendBtn = document.getElementById('un_sendMsgBtn');
+      const unMsgInput = document.getElementById('un_msgInput');
+      if (unSendBtn && unMsgInput) {
+        unSendBtn.onclick = () => {
+          const text = (unMsgInput.value || '').trim();
+          if (!text) { alert('请输入要发送的内容'); return; }
+          if (text.length > 2000) { alert('内容不能超过2000字符'); return; }
+          const container = document.getElementById('un_conversationContent');
+          const msg = document.createElement('div');
+          msg.style.padding = '12px';
+          msg.style.background = '#f9fafb';
+          msg.style.borderRadius = '6px';
+          msg.innerHTML = `<div style="font-weight:500;margin-bottom:4px;">客服</div><div>${text.replace(/</g,'&lt;')}</div><div class="muted" style="font-size:12px;margin-top:4px;">${new Date().toLocaleString()}</div>`;
+          container.appendChild(msg);
+          unMsgInput.value = '';
+          const files = Array.from((unFileInput && unFileInput.files) || []);
+          if (files.length) {
+            const fileList = document.createElement('div');
+            fileList.className = 'muted';
+            fileList.style.marginTop = '4px';
+            fileList.textContent = '附件：' + files.map(f => f.name).join(', ');
+            msg.appendChild(fileList);
+            unFileInput.value = '';
+            if (unFileInfo) unFileInfo.textContent = '可选择多个附件';
+          }
+        };
+      }
+
+      // 其他操作（未完结）- 全量操作栏
+      renderDetailActionBar('un_otherActions');
+    }
+
+    // 查看已完结详情
+    function viewFinishedDetail(eventId) {
+      // 隐藏Tab页面，显示详情页面
+      document.querySelector('.tab-container').style.display = 'none';
+      document.getElementById('detailPage').style.display = 'block';
+      
+      // 显示已完结详情内容
+      document.getElementById('unfinishedDetailContent').style.display = 'none';
+      document.getElementById('finishedDetailContent').style.display = 'block';
+      
+      // 更新详情页面标题
+      document.getElementById('detailPageTitle').textContent = `已完结事件详情 - ${eventId}`;
+      
+      // 绑定上下文（从列表数据获取金额/币种）
+      try {
+        const d = (loadFinishedDisputes() || []).find(x => x.event_id === eventId) || {};
+        currentDetailContext = {
+          eventId,
+          buyerAmount: parseFloat(d?.amount?.value || '0') || 0,
+          currency: d?.amount?.currency_code || 'USD',
+          buyerAddress: '456 Market St, San Francisco, CA 94103, US'
+        };
+      } catch(e) { currentDetailContext = { eventId, buyerAmount: 0, currency: 'USD', buyerAddress: '' }; }
+
+      // 加载已完结事件详情数据
+      loadFinishedEventDetail(eventId);
+    }
+
+    // 加载已完结事件详情
+    function loadFinishedEventDetail(eventId) {
+      // 这里可以加载具体的已完结事件详情数据
+      // 目前显示示例内容
+      
+      // 事件详情（已完结示例）
+      document.getElementById('eventDetailContent').innerHTML = `
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div><div class="muted">事件编号</div><div>${eventId}</div></div>
+          <div><div class="muted">争议金额</div><div>${formatAmountDisplay('USD','89.99')}</div></div>
+          <div><div class="muted">买家信息</div><div>Jane Smith（jane@example.com）</div></div>
+          <div><div class="muted">收货地址</div><div>456 Market St, San Francisco, CA 94103, US</div></div>
+          <div><div class="muted">报告日期</div><div>2025-08-10 09:00:00</div></div>
+          <div><div class="muted">账单号</div><div>INV-2025-0321</div></div>
+          <div><div class="muted">交易号</div><div>TXN-987654321</div></div>
+          <div><div class="muted">交易金额</div><div>${formatAmountDisplay('USD','99.99')}</div></div>
+        </div>
+      `;
+
+      // 物品详情（已完结示例：两条明细）
+      document.getElementById('itemDetailContent').innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card" style="margin:0;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+              <div><div class=\"muted\">物品名称</div><div>Smart Watch</div></div>
+              <div><div class=\"muted\">物品描述</div><div>蓝牙手表，银色</div></div>
+              <div><div class=\"muted\">数量</div><div>1</div></div>
+              <div><div class=\"muted\">问题</div><div>退货退款</div></div>
+            </div>
+          </div>
+          <div class="card" style="margin:0;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+              <div><div class=\"muted\">物品名称</div><div>Phone Case</div></div>
+              <div><div class=\"muted\">物品描述</div><div>硅胶壳 iPhone 14，黑色</div></div>
+              <div><div class=\"muted\">数量</div><div>1</div></div>
+              <div><div class=\"muted\">问题</div><div>与描述不符</div></div>
+            </div>
+          </div>
+        </div>`;
+      
+      // 事件时间线
+      document.getElementById('eventTimelineContent').innerHTML = `
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <div style="display: flex; gap: 12px; align-items: center;">
+            <div style="width: 12px; height: 12px; border-radius: 50%; background: var(--success);"></div>
+            <div>
+              <div>事件完结</div>
+              <div class="muted">2025-08-13 15:30:00</div>
+            </div>
+          </div>
+          <div style="display: flex; gap: 12px; align-items: center;">
+            <div style="width: 12px; height: 12px; border-radius: 50%; background: var(--primary);"></div>
+            <div>
+              <div>证据提交</div>
+              <div class="muted">2025-08-12 10:15:00</div>
+            </div>
+          </div>
+          <div style="display: flex; gap: 12px; align-items: center;">
+            <div style="width: 12px; height: 12px; border-radius: 50%; background: var(--warning);"></div>
+            <div>
+              <div>事件升级</div>
+              <div class="muted">2025-08-11 14:20:00</div>
+            </div>
+          </div>
+          <div style="display: flex; gap: 12px; align-items: center;">
+            <div style="width: 12px; height: 12px; border-radius: 50%; background: var(--muted);"></div>
+            <div>
+              <div>事件创建</div>
+              <div class="muted">2025-08-10 09:00:00</div>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      // 对话内容
+      document.getElementById('conversationContent').innerHTML = `
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <div style="padding: 12px; background: #f9fafb; border-radius: 6px;">
+            <div style="font-weight: 500; margin-bottom: 4px;">客服回复</div>
+            <div>您好，我们已经收到您的反馈，正在处理中...</div>
+            <div class="muted" style="font-size: 12px; margin-top: 4px;">2025-08-12 10:15:00</div>
+          </div>
+          <div style="padding: 12px; background: #eff6ff; border-radius: 6px;">
+            <div style="font-weight: 500; margin-bottom: 4px;">客户消息</div>
+            <div>商品与描述不符，要求退款</div>
+            <div class="muted" style="font-size: 12px; margin-top: 4px;">2025-08-11 14:20:00</div>
+          </div>
+          <div class="split" style="height:1px;background:var(--border);"></div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <textarea id="msgInput" placeholder="输入回复，最多2000字" maxlength="2000" style="padding:10px;border:1px solid var(--border);border-radius:6px;min-height:88px;"></textarea>
+            <div style="display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <input type="file" id="fileInput" multiple />
+                <span class="muted" id="fileInfo">可选择多个附件</span>
+              </div>
+              <button class="btn primary" id="sendMsgBtn">发送</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // 绑定对话发送与附件预览（已完结）
+      const fileInput = document.getElementById('fileInput');
+      const fileInfo = document.getElementById('fileInfo');
+      if (fileInput && fileInfo) {
+        fileInput.onchange = () => {
+          const files = Array.from(fileInput.files || []);
+          if (files.length === 0) {
+            fileInfo.textContent = '可选择多个附件';
+          } else {
+            fileInfo.textContent = `已选择 ${files.length} 个附件：` + files.map(f => f.name).join(', ');
+          }
+        };
+      }
+      const sendBtn = document.getElementById('sendMsgBtn');
+      const msgInput = document.getElementById('msgInput');
+      if (sendBtn && msgInput) {
+        sendBtn.onclick = () => {
+          const text = (msgInput.value || '').trim();
+          if (!text) { alert('请输入要发送的内容'); return; }
+          if (text.length > 2000) { alert('内容不能超过2000字符'); return; }
+          const container = document.getElementById('conversationContent');
+          const msg = document.createElement('div');
+          msg.style.padding = '12px';
+          msg.style.background = '#f9fafb';
+          msg.style.borderRadius = '6px';
+          msg.innerHTML = `<div style=\"font-weight:500;margin-bottom:4px;\">客服</div><div>${text.replace(/</g,'&lt;')}</div><div class=\"muted\" style=\"font-size:12px;margin-top:4px;\">${new Date().toLocaleString()}</div>`;
+          container.appendChild(msg);
+          msgInput.value = '';
+          const files = Array.from((fileInput && fileInput.files) || []);
+          if (files.length) {
+            const fileList = document.createElement('div');
+            fileList.className = 'muted';
+            fileList.style.marginTop = '4px';
+            fileList.textContent = '附件：' + files.map(f => f.name).join(', ');
+            msg.appendChild(fileList);
+            fileInput.value = '';
+            if (fileInfo) fileInfo.textContent = '可选择多个附件';
+          }
+        };
+      }
+
+      // 其他操作（已完结）- 全量操作栏
+      renderDetailActionBar('otherActions');
+    }
+
+    // 返回列表
+    function backToList() {
+      // 显示Tab页面，隐藏详情页面
+      document.querySelector('.tab-container').style.display = 'block';
+      document.getElementById('detailPage').style.display = 'none';
+    }
+
+
+
+
+
+
+
+    // 初始化虚拟数据
+    function initSampleData() {
+      console.log('开始初始化示例数据');
+      // 初始化未完结争议数据（不足10条时自动补齐）
+      let unfinishedDisputes = loadUnfinishedDisputes();
+      console.log('当前未完结争议数量:', unfinishedDisputes.length);
+      const sampleUnfinished = [
+          {
+            event_id: 'PP-D-123456789',
+            customer_name: '上海贸易有限公司',
+            paypal_account_name: 'Main Live Account',
+            paypal_account_id: 'LIVE_001',
+            type: 'INQUIRY',
+            reason: 'ITEM_NOT_RECEIVED',
+            remaining_time: 72,
+            amount: { currency_code: 'USD', value: '99.99' },
+            last_update_time: Date.now() - 2 * 60 * 60 * 1000, // 2小时前
+            due_time: Date.now() + 72 * 60 * 60 * 1000, // 72小时后
+          },
+          {
+            event_id: 'PP-D-987654321',
+            customer_name: '北京科技有限公司',
+            paypal_account_name: 'Test Sandbox Account',
+            paypal_account_id: 'SANDBOX_001',
+            type: 'CLAIM',
+            reason: 'ITEM_NOT_AS_DESCRIBED',
+            remaining_time: 48,
+            amount: { currency_code: 'USD', value: '149.99' },
+            last_update_time: Date.now() - 4 * 60 * 60 * 1000, // 4小时前
+            due_time: Date.now() + 48 * 60 * 60 * 1000, // 48小时后
+          },
+          {
+            event_id: 'PP-D-456789123',
+            customer_name: '深圳电子有限公司',
+            paypal_account_name: 'Demo Account',
+            paypal_account_id: 'DEMO_001',
+            type: 'CHARGEBACK',
+            reason: 'DUPLICATE_PAYMENT',
+            remaining_time: 24,
+            amount: { currency_code: 'USD', value: '299.99' },
+            last_update_time: Date.now() - 6 * 60 * 60 * 1000, // 6小时前
+            due_time: Date.now() + 24 * 60 * 60 * 1000, // 24小时后
+          },
+          {
+            event_id: 'PP-D-789123456',
+            customer_name: '广州贸易公司',
+            paypal_account_name: 'Production Account',
+            paypal_account_id: 'PROD_001',
+            type: 'INQUIRY',
+            reason: 'UNAUTHORIZED_TRANSACTION',
+            remaining_time: 96,
+            amount: { currency_code: 'USD', value: '79.99' },
+            last_update_time: Date.now() - 1 * 60 * 60 * 1000, // 1小时前
+            due_time: Date.now() + 96 * 60 * 60 * 1000, // 96小时后
+          },
+          {
+            event_id: 'PP-D-321654987',
+            customer_name: '杭州网络科技',
+            paypal_account_name: 'Staging Account',
+            paypal_account_id: 'STAGE_001',
+            type: 'CLAIM',
+            reason: 'INCORRECT_AMOUNT_OR_DATE',
+            remaining_time: 36,
+            amount: { currency_code: 'USD', value: '199.99' },
+            last_update_time: Date.now() - 3 * 60 * 60 * 1000, // 3小时前
+            due_time: Date.now() + 36 * 60 * 60 * 1000, // 36小时后
+          },
+          {
+            event_id: 'PP-D-666666661',
+            customer_name: '苏州跨境电商',
+            paypal_account_name: 'Main Live Account',
+            paypal_account_id: 'LIVE_001',
+            type: 'CLAIM',
+            reason: 'REFUND_NOT_RECEIVED',
+            remaining_time: 60,
+            amount: { currency_code: 'USD', value: '59.99' },
+            last_update_time: Date.now() - 5 * 60 * 60 * 1000,
+            due_time: Date.now() + 60 * 60 * 60 * 1000,
+          },
+          {
+            event_id: 'PP-D-666666662',
+            customer_name: '天津制造有限公司',
+            paypal_account_name: 'Test Sandbox Account',
+            paypal_account_id: 'SANDBOX_001',
+            type: 'INQUIRY',
+            reason: 'PAID_BY_OTHER_MEANS',
+            remaining_time: 40,
+            amount: { currency_code: 'USD', value: '39.99' },
+            last_update_time: Date.now() - 7 * 60 * 60 * 1000,
+            due_time: Date.now() + 40 * 60 * 60 * 1000,
+          },
+          {
+            event_id: 'PP-D-666666663',
+            customer_name: '宁波进出口公司',
+            paypal_account_name: 'Demo Account',
+            paypal_account_id: 'DEMO_001',
+            type: 'CLAIM',
+            reason: 'CHARGED_FOR_CANCELED_RECURRING',
+            remaining_time: 30,
+            amount: { currency_code: 'USD', value: '19.99' },
+            last_update_time: Date.now() - 8 * 60 * 60 * 1000,
+            due_time: Date.now() + 30 * 60 * 60 * 1000,
+          },
+          {
+            event_id: 'PP-D-666666664',
+            customer_name: '青岛供应链',
+            paypal_account_name: 'Production Account',
+            paypal_account_id: 'PROD_001',
+            type: 'INQUIRY',
+            reason: 'REMITTANCE_ISSUE',
+            remaining_time: 20,
+            amount: { currency_code: 'USD', value: '129.99' },
+            last_update_time: Date.now() - 9 * 60 * 60 * 1000,
+            due_time: Date.now() + 20 * 60 * 60 * 1000,
+          },
+          {
+            event_id: 'PP-D-666666665',
+            customer_name: '合肥电子商务',
+            paypal_account_name: 'Staging Account',
+            paypal_account_id: 'STAGE_001',
+            type: 'CLAIM',
+            reason: 'OTHER',
+            remaining_time: 12,
+            amount: { currency_code: 'USD', value: '89.99' },
+            last_update_time: Date.now() - 10 * 60 * 60 * 1000,
+            due_time: Date.now() + 12 * 60 * 60 * 1000,
+          }
+        ];
+      if (unfinishedDisputes.length < 10) {
+        const existingIds = new Set(unfinishedDisputes.map(d => d.event_id));
+        for (const rec of sampleUnfinished) {
+          if (!existingIds.has(rec.event_id)) {
+            unfinishedDisputes.push(rec);
+            existingIds.add(rec.event_id);
+          }
+          if (unfinishedDisputes.length >= 10) break;
+        }
+        saveUnfinishedDisputes(unfinishedDisputes);
+      }
+      
+      // 初始化已完结争议数据（不足10条时自动补齐）
+      let finishedDisputes = loadFinishedDisputes();
+      const sampleFinished = [
+          {
+            event_id: 'PP-D-111111111',
+            customer_name: '成都贸易公司',
+            paypal_account_name: 'Main Live Account',
+            paypal_account_id: 'LIVE_001',
+            type: 'INQUIRY',
+            reason: 'ITEM_NOT_RECEIVED',
+            status: 'WON',
+            amount: { currency_code: 'USD', value: '89.99' },
+            last_update_time: Date.now() - 7 * 24 * 60 * 60 * 1000, // 7天前
+          },
+          {
+            event_id: 'PP-D-222222222',
+            customer_name: '武汉科技有限公司',
+            paypal_account_name: 'Test Sandbox Account',
+            paypal_account_id: 'SANDBOX_001',
+            type: 'CLAIM',
+            reason: 'ITEM_NOT_AS_DESCRIBED',
+            status: 'LOST',
+            amount: { currency_code: 'USD', value: '129.99' },
+            last_update_time: Date.now() - 14 * 24 * 60 * 60 * 1000, // 14天前
+          },
+          {
+            event_id: 'PP-D-333333333',
+            customer_name: '南京电子公司',
+            paypal_account_name: 'Demo Account',
+            paypal_account_id: 'DEMO_001',
+            type: 'CHARGEBACK',
+            reason: 'DUPLICATE_PAYMENT',
+            status: 'WON',
+            amount: { currency_code: 'USD', value: '259.99' },
+            last_update_time: Date.now() - 21 * 24 * 60 * 60 * 1000, // 21天前
+          },
+          {
+            event_id: 'PP-D-444444444',
+            customer_name: '西安网络科技',
+            paypal_account_name: 'Production Account',
+            paypal_account_id: 'PROD_001',
+            type: 'ARBITRATION',
+            reason: 'UNAUTHORIZED_TRANSACTION',
+            status: 'LOST',
+            amount: { currency_code: 'USD', value: '69.99' },
+            last_update_time: Date.now() - 30 * 24 * 60 * 60 * 1000, // 30天前
+          },
+          {
+            event_id: 'PP-D-555555555',
+            customer_name: '重庆贸易公司',
+            paypal_account_name: 'Staging Account',
+            paypal_account_id: 'STAGE_001',
+            type: 'CLAIM',
+            reason: 'INCORRECT_AMOUNT_OR_DATE',
+            status: 'WON',
+            amount: { currency_code: 'USD', value: '179.99' },
+            last_update_time: Date.now() - 35 * 24 * 60 * 60 * 1000, // 35天前
+          },
+          {
+            event_id: 'PP-D-666666666',
+            customer_name: '郑州外贸企业',
+            paypal_account_name: 'Main Live Account',
+            paypal_account_id: 'LIVE_001',
+            type: 'CLAIM',
+            reason: 'REFUND_NOT_RECEIVED',
+            status: 'LOST',
+            amount: { currency_code: 'USD', value: '139.99' },
+            last_update_time: Date.now() - 40 * 24 * 60 * 60 * 1000,
+          },
+          {
+            event_id: 'PP-D-666666667',
+            customer_name: '厦门科技公司',
+            paypal_account_name: 'Test Sandbox Account',
+            paypal_account_id: 'SANDBOX_001',
+            type: 'INQUIRY',
+            reason: 'PAID_BY_OTHER_MEANS',
+            status: 'WON',
+            amount: { currency_code: 'USD', value: '49.99' },
+            last_update_time: Date.now() - 45 * 24 * 60 * 60 * 1000,
+          },
+          {
+            event_id: 'PP-D-666666668',
+            customer_name: '大连进出口',
+            paypal_account_name: 'Demo Account',
+            paypal_account_id: 'DEMO_001',
+            type: 'CLAIM',
+            reason: 'CHARGED_FOR_CANCELED_RECURRING',
+            status: 'LOST',
+            amount: { currency_code: 'USD', value: '24.99' },
+            last_update_time: Date.now() - 50 * 24 * 60 * 60 * 1000,
+          },
+          {
+            event_id: 'PP-D-666666669',
+            customer_name: '佛山制造业',
+            paypal_account_name: 'Production Account',
+            paypal_account_id: 'PROD_001',
+            type: 'CHARGEBACK',
+            reason: 'REMITTANCE_ISSUE',
+            status: 'WON',
+            amount: { currency_code: 'USD', value: '209.99' },
+            last_update_time: Date.now() - 55 * 24 * 60 * 60 * 1000,
+          },
+          {
+            event_id: 'PP-D-666666670',
+            customer_name: '合肥网络公司',
+            paypal_account_name: 'Staging Account',
+            paypal_account_id: 'STAGE_001',
+            type: 'ARBITRATION',
+            reason: 'OTHER',
+            status: 'LOST',
+            amount: { currency_code: 'USD', value: '74.99' },
+            last_update_time: Date.now() - 60 * 24 * 60 * 60 * 1000,
+          }
+        ];
+      if (finishedDisputes.length < 10) {
+        const existingIdsF = new Set(finishedDisputes.map(d => d.event_id));
+        for (const rec of sampleFinished) {
+          if (!existingIdsF.has(rec.event_id)) {
+            finishedDisputes.push(rec);
+            existingIdsF.add(rec.event_id);
+          }
+          if (finishedDisputes.length >= 10) break;
+        }
+        saveFinishedDisputes(finishedDisputes);
+      }
+      console.log('示例数据初始化完成');
+    }
+
+    // 绑定UI事件
+    function bindUI() {
+      // Tab切换事件
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tabName = btn.getAttribute('data-tab');
+          switchTab(tabName);
+        });
+      });
+      
+      // 未完结搜索和重置
+      document.getElementById('btnSearchUnfinished').addEventListener('click', () => {
+        const pageInput = document.getElementById('unfinishedPageNo');
+        if (pageInput) pageInput.value = '1';
+        renderUnfinishedList();
+      });
+      
+      document.getElementById('btnResetFiltersUnfinished').addEventListener('click', () => {
+        document.getElementById('f_customer_name').value = '';
+        document.getElementById('f_paypal_account_name').value = '';
+        document.getElementById('f_paypal_account_id').value = '';
+        document.getElementById('f_type').value = '';
+        document.getElementById('f_reason').value = '';
+        const pageInput = document.getElementById('unfinishedPageNo');
+        if (pageInput) pageInput.value = '1';
+        renderUnfinishedList();
+      });
+      
+      // 已完结搜索和重置
+      document.getElementById('btnSearchFinished').addEventListener('click', () => {
+        const pageInput = document.getElementById('finishedPageNo');
+        if (pageInput) pageInput.value = '1';
+        renderFinishedList();
+      });
+      
+      document.getElementById('btnResetFiltersFinished').addEventListener('click', () => {
+        document.getElementById('f_finished_customer_name').value = '';
+        document.getElementById('f_finished_paypal_account_name').value = '';
+        document.getElementById('f_finished_paypal_account_id').value = '';
+        document.getElementById('f_finished_type').value = '';
+        document.getElementById('f_finished_reason').value = '';
+        const pageInput = document.getElementById('finishedPageNo');
+        if (pageInput) pageInput.value = '1';
+        renderFinishedList();
+      });
+      
+      // 返回列表按钮
+      document.getElementById('btnBackToList').addEventListener('click', backToList);
+    }
+
+    function init() {
+      const lang = getLang();
+      setLang(lang);
+      const langSelectEl = document.getElementById('langSelect');
+      if (langSelectEl) {
+        langSelectEl.value = lang;
+        langSelectEl.addEventListener('change', (e) => setLang(e.target.value));
+      }
+      
+      // 初始化虚拟数据
+      initSampleData();
+      
+      // 若无语言控件，则不绑定
+      bindUI();
+      
+
+      
+      // 默认显示未完结Tab
+      switchTab('unfinished');
+    }
+
+    init();
+
+    // -------- 通用操作模态框与表单构建 --------
+    function openActionModal(title, innerHtml) {
+      const titleEl = document.getElementById('modalTitle');
+      const bodyEl = document.getElementById('modalBody');
+      if (!titleEl || !bodyEl) return;
+      titleEl.textContent = title;
+      bodyEl.innerHTML = innerHtml;
+      document.getElementById('actionModal').classList.add('show');
+      document.body.style.overflow = 'hidden';
+      const close = document.getElementById('modalClose');
+      if (close) close.onclick = closeActionModal;
+      // 点击遮罩关闭
+      const modal = document.getElementById('actionModal');
+      if (modal) {
+        modal.onclick = (e) => { if (e.target && e.target.id === 'actionModal') { closeActionModal(); } };
+      }
+      // 绑定弹窗内部交互
+      bindModalActions(title);
+    }
+    function closeActionModal() {
+      document.getElementById('actionModal').classList.remove('show');
+      document.body.style.overflow = 'auto';
+    }
+
+    // 发放退款（全部退款）
+    function buildFullRefundForm(a, b, c) {
+      return `
+        <div class="help" style="margin-bottom:8px;">这笔款项将退还给买家，该事件将结束。物品将由买方保留。</div>
+        <div class="field"><label>您需要退还的金额</label><div>退款金额A：${formatAmountDisplay(currentDetailContext?.currency || 'USD', String(a))}</div></div>
+        <div class="field"><label>PayPal需要退还的费用</label><div>退款金额B：${formatAmountDisplay(currentDetailContext?.currency || 'USD', String(b))}</div></div>
+        <div class="field"><label>退款总额</label><div>退款金额C：${formatAmountDisplay(currentDetailContext?.currency || 'USD', String(c))}</div></div>
+        <div class="field">
+          <label>留言</label>
+          <textarea id="full_refund_note" maxlength="2000" placeholder="可填写备注，≤2000字" style="padding:10px;border:1px solid var(--border);border-radius:6px;min-height:88px;"></textarea>
+        </div>
+        <div class="form-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button class="btn" id="fr_cancel">取消</button>
+          <button class="btn primary" id="fr_submit">确认</button>
+        </div>
+        <script>
+          (function(){
+            const cancel = document.getElementById('fr_cancel');
+            const submit = document.getElementById('fr_submit');
+            if (cancel) cancel.onclick = () => { window.closeActionModal && window.closeActionModal(); };
+            if (submit) submit.onclick = () => {
+              const note = (document.getElementById('full_refund_note')||{}).value||'';
+              if (note.length > 2000) { alert('留言不能超过2000字符'); return; }
+              alert('已发放全额退款');
+              window.closeActionModal && window.closeActionModal();
+            };
+          })();
+        <\/script>
+      `;
+    }
+
+    // 添加跟踪信息（可添加多组）
+    function buildTrackingForm() {
+      return `
+        <div id="trk_groups" style="display:flex;flex-direction:column;gap:12px;">
+          ${buildTrackingGroup(1)}
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+          <button class="btn" id="trk_addMore">+ 添加更多</button>
+          <span class="muted">可添加多条跟踪记录</span>
+        </div>
+        <div class="field" style="margin-top:8px;">
+          <label>留言</label>
+          <textarea id="trk_msg" maxlength="2000" placeholder="可填写备注，≤2000字" style="padding:10px;border:1px solid var(--border);border-radius:6px;min-height:88px;"></textarea>
+        </div>
+        <div class="form-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button class="btn" id="trk_cancel">取消</button>
+          <button class="btn primary" id="trk_submit">提交</button>
+        </div>
+        <script>
+          (function(){
+            let idx = 1;
+            const addMore = document.getElementById('trk_addMore');
+            const groups = document.getElementById('trk_groups');
+            if (addMore && groups) {
+              addMore.onclick = () => { idx++; const wrap = document.createElement('div'); wrap.innerHTML = window.buildTrackingGroup(idx); groups.appendChild(wrap.firstElementChild); };
+            }
+            const cancel = document.getElementById('trk_cancel');
+            const submit = document.getElementById('trk_submit');
+            if (cancel) cancel.onclick = () => { window.closeActionModal && window.closeActionModal(); };
+            if (submit) submit.onclick = () => {
+              const note = (document.getElementById('trk_msg')||{}).value||'';
+              if (note.length > 2000) { alert('留言不能超过2000字符'); return; }
+              alert('跟踪信息已提交');
+              window.closeActionModal && window.closeActionModal();
+            };
+          })();
+        <\/script>
+      `;
+    }
+
+    function buildTrackingGroup(i) {
+      return `
+        <div class="card" style="margin:0;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div class="field"><label>跟踪号</label><input type="text" id="trk_no_${i}" placeholder="请输入跟踪号" /></div>
+            <div class="field"><label>承运商</label>
+              <select id="trk_carrier_${i}">
+                <option value="UPS">UPS</option>
+                <option value="DHL">DHL</option>
+                <option value="FedEx">FedEx</option>
+                <option value="USPS">USPS</option>
+                <option value="SF">顺丰</option>
+              </select>
+            </div>
+            <div class="field"><label>跟踪链接</label><input type="text" id="trk_link_${i}" placeholder="https://..." /></div>
+            <div class="field"><label>货运状态</label>
+              <select id="trk_status_${i}">
+                <option value="DELIVERED">已送达</option>
+                <option value="IN_TRANSIT">运送中</option>
+                <option value="NOT_SHIPPED">未发货</option>
+                <option value="DELAYED">已延迟</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildRefundForm() {
+      return `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div class="field">
+            <label>退款币种</label>
+            <input type="text" id="rf_currency" value="USD" />
+          </div>
+          <div class="field">
+            <label>退款金额</label>
+            <input type="text" id="rf_amount" placeholder="请输入金额" />
+          </div>
+        </div>
+        <div class="field">
+          <label>备注</label>
+          <input type="text" id="rf_note" placeholder="可选" />
+        </div>
+        <div class="form-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button class="btn" id="rf_cancel">取消</button>
+          <button class="btn primary" id="rf_submit">提交</button>
+        </div>
+        <script>
+          (function(){
+            const cancel = document.getElementById('rf_cancel');
+            const submit = document.getElementById('rf_submit');
+            if (cancel) cancel.onclick = () => { window.closeActionModal && window.closeActionModal(); };
+            if (submit) submit.onclick = () => {
+              const amount = (document.getElementById('rf_amount')||{}).value || '';
+              if (!amount) { alert('请输入退款金额'); return; }
+              alert('退款已提交：' + amount);
+              window.closeActionModal && window.closeActionModal();
+            };
+          })();
+        <\/script>
+      `;
+    }
+
+    function buildOfferForm() {
+      return `
+        <div class="field">
+          <label>提议类型</label>
+          <select id="of_type">
+            <option value="REFUND_WITH_RETURN">退货退款</option>
+            <option value="REFUND_WITH_REPLACEMENT">退款并换货</option>
+            <option value="REPLACEMENT_WITHOUT_REFUND">仅换货</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>金额（可选）</label>
+          <input type="text" id="of_amount" placeholder="当类型需要金额时填写" />
+        </div>
+        <div class="field">
+          <label>备注</label>
+          <input type="text" id="of_note" placeholder="可选，≤2000" maxlength="2000" />
+        </div>
+        <div class="form-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button class="btn" id="of_cancel">取消</button>
+          <button class="btn primary" id="of_submit">提交</button>
+        </div>
+        <script>
+          (function(){
+            const cancel = document.getElementById('of_cancel');
+            const submit = document.getElementById('of_submit');
+            if (cancel) cancel.onclick = () => { window.closeActionModal && window.closeActionModal(); };
+            if (submit) submit.onclick = () => {
+              alert('提议已发送');
+              window.closeActionModal && window.closeActionModal();
+            };
+          })();
+        <\/script>
+      `;
+    }
+
+    // 详情页统一操作栏渲染与绑定
+    function renderDetailActionBar(containerId) {
+      const c = document.getElementById(containerId);
+      if (!c) return;
+      c.innerHTML = `
+        <div class="action-buttons">
+          <button class="btn" data-op="发放退款">发放退款</button>
+          <button class="btn" data-op="添加跟踪信息">添加跟踪信息</button>
+          <button class="btn" data-op="部分退款">部分退款</button>
+          <button class="btn" data-op="退货并部分退款">退货并部分退款</button>
+          <button class="btn" data-op="退货并全部退款">退货并全部退款</button>
+          <button class="btn" data-op="发送替换物品并退款">发送替换物品并退款</button>
+          <button class="btn" data-op="发放替换物品(不退款)">发放替换物品(不退款)</button>
+          <button class="btn" data-op="提交信息(物流和附件)">提交信息(物流和附件)</button>
+          <button class="btn" data-op="提交信息(通用)">提交信息(通用)</button>
+          <button class="btn" data-op="分享外部退款信息">分享外部退款信息</button>
+        </div>
+      `;
+      c.querySelectorAll('button[data-op]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const name = btn.getAttribute('data-op') || '操作';
+          openActionByName(name);
+        });
+      });
+    }
+
+    function openActionByName(name) {
+      // 从上下文取金额与币种
+      const amt = currentDetailContext?.buyerAmount || 0;
+      const cur = currentDetailContext?.currency || 'USD';
+      const addr = currentDetailContext?.buyerAddress || '';
+      const fee = (Math.max(0.3, amt * 0.03)).toFixed(2);
+      const total = (amt + parseFloat(fee)).toFixed(2);
+      const addresses = [addr || '上海市浦东新区世纪大道100号', '深圳市南山区高新园科技南路1号'];
+      switch (name) {
+        case '发放退款':
+          openActionModal(name, buildFullRefundForm(amt.toFixed(2), fee, total));
+          break;
+        case '添加跟踪信息':
+          openActionModal(name, buildTrackingForm());
+          break;
+        case '部分退款':
+          openActionModal(name, buildPartialRefundForm(amt, cur));
+          break;
+        case '退货并部分退款':
+          openActionModal(name, buildReturnPartialRefundForm(amt, cur, addresses));
+          break;
+        case '退货并全部退款':
+          openActionModal(name, buildReturnFullRefundForm(amt.toFixed(2), fee, total, addresses));
+          break;
+        case '发送替换物品并退款':
+          openActionModal(name, buildReplaceAndRefundForm(amt, cur));
+          break;
+        case '发放替换物品(不退款)':
+          openActionModal(name, buildReplaceWithoutRefundForm(addr));
+          break;
+        case '提交信息(物流和附件)':
+        case '提供信息(物流和附件)':
+          openActionModal(name, buildProvideLogisticsWithAttachmentsForm());
+          break;
+        case '提交信息(通用)':
+        case '提供信息(通用)':
+          openActionModal(name, buildProvideGenericInfoForm());
+          break;
+        case '分享外部退款信息':
+          openActionModal(name, buildShareExternalRefundInfoForm());
+          break;
+        default:
+          openActionModal(name, buildGenericActionForm(name));
+      }
+    }
+
+    function buildPartialRefundForm(buyerAmount, currency) {
+      return `
+        <div class="help" style="margin-bottom:8px;">如果买家接受您的提议，则平台将处理退款事宜，而本次事件也将结束。</div>
+        <div class="field"><label>买家要求的金额</label><div>${formatAmountDisplay(currency, Number(buyerAmount||0).toFixed(2))}</div></div>
+        <div class="field"><label>退款金额</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="pill">${currency}</span>
+            <input type="number" id="pr_amount" placeholder="请输入金额" step="0.01" min="0" />
+          </div>
+        </div>
+        <div class="field"><label>账单号（可选）</label><input type="text" id="pr_bill" placeholder="可不填" /></div>
+        <div class="field"><label>留言</label><textarea id="pr_note" maxlength="2000" placeholder="可填写备注，≤2000字" style="padding:10px;border:1px solid var(--border);border-radius:6px;min-height:88px;"></textarea></div>
+        <div class="form-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button class="btn" id="pr_cancel">取消</button>
+          <button class="btn primary" id="pr_submit">提交</button>
+        </div>
+        <script>
+          (function(){
+            const cancel = document.getElementById('pr_cancel');
+            const submit = document.getElementById('pr_submit');
+            if (cancel) cancel.onclick = () => { window.closeActionModal && window.closeActionModal(); };
+            if (submit) submit.onclick = () => {
+              const amt = (document.getElementById('pr_amount')||{}).value||'';
+              const note = (document.getElementById('pr_note')||{}).value||'';
+              if (!amt) { alert('请输入退款金额'); return; }
+              if (note.length > 2000) { alert('留言不能超过2000字符'); return; }
+              alert('部分退款提议已提交：' + amt);
+              window.closeActionModal && window.closeActionModal();
+            };
+          })();
+        <\/script>
+      `;
+    }
+
+    function buildReturnPartialRefundForm(buyerAmount, currency, addresses) {
+      const opts = (addresses||[]).map(a=>`<option value="${a}">${a}</option>`).join('');
+      return `
+        <div class="help" style="margin-bottom:8px;">如果买家接受您的提议，您将收到所退回物品的跟踪信息。在您确认物品送达后，平台将处理退款。</div>
+        <div class="field"><label>买家要求的金额</label><div>${formatAmountDisplay(currency, Number(buyerAmount||0).toFixed(2))}</div></div>
+        <div class="field"><label>退款金额</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="pill">${currency}</span>
+            <input type="number" id="rpr_amount" placeholder="请输入金额" step="0.01" min="0" />
+          </div>
+        </div>
+        <div class="field"><label>退还物品的收货地址</label><select id="rpr_addr">${opts}</select></div>
+        <div class="field"><label>账单号（可选）</label><input type="text" id="rpr_bill" placeholder="可不填" /></div>
+        <div class="field"><label>留言</label><textarea id="rpr_note" maxlength="2000" placeholder="可填写备注，≤2000字" style="padding:10px;border:1px solid var(--border);border-radius:6px;min-height:88px;"></textarea></div>
+        <div class="form-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button class="btn" id="rpr_cancel">取消</button>
+          <button class="btn primary" id="rpr_submit">提交</button>
+        </div>
+        <script>
+          (function(){
+            const cancel = document.getElementById('rpr_cancel');
+            const submit = document.getElementById('rpr_submit');
+            if (cancel) cancel.onclick = () => { window.closeActionModal && window.closeActionModal(); };
+            if (submit) submit.onclick = () => {
+              const amt = (document.getElementById('rpr_amount')||{}).value||'';
+              const note = (document.getElementById('rpr_note')||{}).value||'';
+              if (!amt) { alert('请输入退款金额'); return; }
+              if (note.length > 2000) { alert('留言不能超过2000字符'); return; }
+              alert('退货并部分退款提议已提交：' + amt);
+              window.closeActionModal && window.closeActionModal();
+            };
+          })();
+        <\/script>
+      `;
+    }
+
+    function buildReturnFullRefundForm(a, b, c, addresses) {
+      const opts = (addresses||[]).map(addr=>`<option value="${addr}">${addr}</option>`).join('');
+      return `
+        <div class="help" style="margin-bottom:8px;">如果买家接受您的提议，您将收到所退回物品的跟踪信息。在您确认物品送达后，平台将处理退款。</div>
+        <div class="field"><label>您需要退还的金额</label><div>退款金额A：<b>${currentDetailContext?.currency || 'USD'} ${a}</b></div></div>
+        <div class="field"><label>PayPal需要退还的费用</label><div>退款金额B：<b>${currentDetailContext?.currency || 'USD'} ${b}</b></div></div>
+        <div class="field"><label>退款总额</label><div>退款金额C：<b>${currentDetailContext?.currency || 'USD'} ${c}</b></div></div>
+        <div class="field"><label>退还物品的收货地址</label><select id="rfr_addr">${opts}</select></div>
+        <div class="field"><label>账单号（可选）</label><input type="text" id="rfr_bill" placeholder="可不填" /></div>
+        <div class="field"><label>留言</label><textarea id="rfr_note" maxlength="2000" placeholder="可填写备注，≤2000字" style="padding:10px;border:1px solid var(--border);border-radius:6px;min-height:88px;"></textarea></div>
+        <div class="form-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button class="btn" id="rfr_cancel">取消</button>
+          <button class="btn primary" id="rfr_submit">提交</button>
+        </div>
+        <script>
+          (function(){
+            const cancel = document.getElementById('rfr_cancel');
+            const submit = document.getElementById('rfr_submit');
+            if (cancel) cancel.onclick = () => { window.closeActionModal && window.closeActionModal(); };
+            if (submit) submit.onclick = () => {
+              const note = (document.getElementById('rfr_note')||{}).value||'';
+              if (note.length > 2000) { alert('留言不能超过2000字符'); return; }
+              alert('退货并全额退款提议已提交');
+              window.closeActionModal && window.closeActionModal();
+            };
+          })();
+        <\/script>
+      `;
+    }
+
+    function buildReplaceAndRefundForm(buyerAmount, currency) {
+      return `
+        <div class="help" style="margin-bottom:8px;">您将提供替换物品并退款。如果买家接受您的提议，您可以发送替换物品，平台将处理退款。</div>
+        <div class="field"><label>买家要求的金额</label><div>${formatAmountDisplay(currency, Number(buyerAmount||0).toFixed(2))}</div></div>
+        <div class="field"><label>退款金额</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="pill">${currency}</span>
+            <input type="number" id="rar_amount" placeholder="请输入金额" step="0.01" min="0" />
+          </div>
+        </div>
+        <div class="field"><label>账单号（可选）</label><input type="text" id="rar_bill" placeholder="可不填" /></div>
+        <div class="field"><label>留言</label><textarea id="rar_note" maxlength="2000" placeholder="可填写备注，≤2000字" style="padding:10px;border:1px solid var(--border);border-radius:6px;min-height:88px;"></textarea></div>
+        <div class="form-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button class="btn" id="rar_cancel">取消</button>
+          <button class="btn primary" id="rar_submit">提交</button>
+        </div>
+        <script>
+          (function(){
+            const cancel = document.getElementById('rar_cancel');
+            const submit = document.getElementById('rar_submit');
+            if (cancel) cancel.onclick = () => { window.closeActionModal && window.closeActionModal(); };
+            if (submit) submit.onclick = () => {
+              const amt = (document.getElementById('rar_amount')||{}).value||'';
+              const note = (document.getElementById('rar_note')||{}).value||'';
+              if (!amt) { alert('请输入退款金额'); return; }
+              if (note.length > 2000) { alert('留言不能超过2000字符'); return; }
+              alert('发送替换物品并退款提议已提交：' + amt);
+              window.closeActionModal && window.closeActionModal();
+            };
+          })();
+        <\/script>
+      `;
+    }
+
+    function buildReplaceWithoutRefundForm(buyerAddress) {
+      return `
+        <div class="help" style="margin-bottom:8px;">您将提供替换物品，而不需要退回原物品。如果买家接受您的提议，您可以发起换货。</div>
+        <div class="field"><label>买家收货地址</label><div>${buyerAddress || '-'}</div></div>
+        <div class="field"><label>留言</label><textarea id="rwo_note" maxlength="2000" placeholder="可填写备注，≤2000字" style="padding:10px;border:1px solid var(--border);border-radius:6px;min-height:88px;"></textarea></div>
+        <div class="form-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button class="btn" id="rwo_cancel">取消</button>
+          <button class="btn primary" id="rwo_submit">提交</button>
+        </div>
+        <script>
+          (function(){
+            const cancel = document.getElementById('rwo_cancel');
+            const submit = document.getElementById('rwo_submit');
+            if (cancel) cancel.onclick = () => { window.closeActionModal && window.closeActionModal(); };
+            if (submit) submit.onclick = () => {
+              const note = (document.getElementById('rwo_note')||{}).value||'';
+              if (note.length > 2000) { alert('留言不能超过2000字符'); return; }
+              alert('发送替换物品（不退款）提议已提交');
+              window.closeActionModal && window.closeActionModal();
+            };
+          })();
+        <\/script>
+      `;
+    }
+
+    // 提供信息(物流和附件)
+    function buildProvideLogisticsWithAttachmentsForm() {
+      return `
+        <div class="help" style="margin-bottom:8px;">当您提交证据时，一定要确保跟踪信息或文件清楚地显示物品已经送达。这是您结束事件的必要条件。您可以就买家未收到的物品添加跟踪信息，也可以提交您拥有的任何其它证明信息。</div>
+        <div class="card" style="margin:0 0 12px 0;">
+          <div class="card-header" style="margin-bottom:12px;"><h3 style="margin:0;font-size:16px;">运货信息</h3></div>
+          <div id="pv_trk_groups" style="display:flex;flex-direction:column;gap:12px;">
+            ${buildTrackingGroup(1)}
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+            <button class="btn" id="pv_trk_addMore">+ 添加更多</button>
+            <span class="muted">可添加多条跟踪记录</span>
+          </div>
+        </div>
+        <div class="card" style="margin:0 0 12px 0;">
+          <div class="card-header" style="margin-bottom:12px;"><h3 style="margin:0;font-size:16px;">文件上传</h3></div>
+          <div class="field">
+            <input type="file" id="pv_files" multiple accept="image/jpeg,image/png,image/gif,application/pdf,text/plain" />
+            <div class="muted">格式：JPG/GIF/PNG/PDF/TXT；最多10个；单个≤10MB，总计≤50MB</div>
+            <div class="muted" id="pv_files_info" style="margin-top:6px;"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>留言</label>
+          <textarea id="pv_note" maxlength="2000" placeholder="可填写备注，≤2000字" style="padding:10px;border:1px solid var(--border);border-radius:6px;min-height:88px;"></textarea>
+        </div>
+        <div class="form-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button class="btn" id="pv_cancel">取消</button>
+          <button class="btn primary" id="pv_submit">提交</button>
+        </div>
+        <script>
+          (function(){
+            let idx = 1;
+            const addMore = document.getElementById('pv_trk_addMore');
+            const groups = document.getElementById('pv_trk_groups');
+            if (addMore && groups) {
+              addMore.onclick = () => { idx++; const wrap = document.createElement('div'); wrap.innerHTML = window.buildTrackingGroup(idx); groups.appendChild(wrap.firstElementChild); };
+            }
+            const files = document.getElementById('pv_files');
+            const info = document.getElementById('pv_files_info');
+            if (files && info) {
+              files.onchange = () => {
+                const list = Array.from(files.files||[]);
+                if (list.length > 10) { alert('最多选择10个文件'); files.value=''; info.textContent=''; return; }
+                let total = 0; let ok = true; const names = [];
+                for (const f of list) { total += f.size; names.push(f.name); if (f.size > 10*1024*1024) { ok = false; break; } }
+                if (!ok) { alert('单个文件不可超过10MB'); files.value=''; info.textContent=''; return; }
+                if (total > 50*1024*1024) { alert('文件总大小不可超过50MB'); files.value=''; info.textContent=''; return; }
+                info.textContent = '已选择 ' + list.length + ' 个文件：' + names.join(', ');
+              };
+            }
+            const cancel = document.getElementById('pv_cancel');
+            const submit = document.getElementById('pv_submit');
+            if (cancel) cancel.onclick = () => { window.closeActionModal && window.closeActionModal(); };
+            if (submit) submit.onclick = () => {
+              const note = (document.getElementById('pv_note')||{}).value||'';
+              if (note.length > 2000) { alert('留言不能超过2000字符'); return; }
+              alert('证据(物流和附件)已提交');
+              window.closeActionModal && window.closeActionModal();
+            };
+          })();
+        <\/script>
+      `;
+    }
+
+    // 提供信息(通用)
+    function buildProvideGenericInfoForm() {
+      return `
+        <div class="help" style="margin-bottom:8px;">请说明服务或数字商品的交付方式。您可以提供您拥有的任何证明文件。</div>
+        <div class="card" style="margin:0 0 12px 0;">
+          <div class="card-header" style="margin-bottom:12px;"><h3 style="margin:0;font-size:16px;">文件上传</h3></div>
+          <div class="field">
+            <input type="file" id="pg_files" multiple accept="image/jpeg,image/png,image/gif,application/pdf,text/plain" />
+            <div class="muted">格式：JPG/GIF/PNG/PDF/TXT；最多10个；单个≤10MB，总计≤50MB</div>
+            <div class="muted" id="pg_files_info" style="margin-top:6px;"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>留言</label>
+          <textarea id="pg_note" maxlength="2000" placeholder="可填写备注，≤2000字" style="padding:10px;border:1px solid var(--border);border-radius:6px;min-height:88px;"></textarea>
+        </div>
+        <div class="form-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button class="btn" id="pg_cancel">取消</button>
+          <button class="btn primary" id="pg_submit">提交</button>
+        </div>
+        <script>
+          (function(){
+            const files = document.getElementById('pg_files');
+            const info = document.getElementById('pg_files_info');
+            if (files && info) {
+              files.onchange = () => {
+                const list = Array.from(files.files||[]);
+                if (list.length > 10) { alert('最多选择10个文件'); files.value=''; info.textContent=''; return; }
+                let total = 0; let ok = true; const names = [];
+                for (const f of list) { total += f.size; names.push(f.name); if (f.size > 10*1024*1024) { ok = false; break; } }
+                if (!ok) { alert('单个文件不可超过10MB'); files.value=''; info.textContent=''; return; }
+                if (total > 50*1024*1024) { alert('文件总大小不可超过50MB'); files.value=''; info.textContent=''; return; }
+                info.textContent = '已选择 ' + list.length + ' 个文件：' + names.join(', ');
+              };
+            }
+            const cancel = document.getElementById('pg_cancel');
+            const submit = document.getElementById('pg_submit');
+            if (cancel) cancel.onclick = () => { window.closeActionModal && window.closeActionModal(); };
+            if (submit) submit.onclick = () => {
+              const note = (document.getElementById('pg_note')||{}).value||'';
+              if (note.length > 2000) { alert('留言不能超过2000字符'); return; }
+              alert('通用证据已提交');
+              window.closeActionModal && window.closeActionModal();
+            };
+          })();
+        <\/script>
+      `;
+    }
+
+    // 分享外部退款信息
+    function buildShareExternalRefundInfoForm() {
+      return `
+        <div class="field">
+          <label>商品类型</label>
+          <div style="display:flex;gap:16px;align-items:center;">
+            <label style="display:flex;gap:6px;align-items:center;"><input type="radio" name="item_type" value="PRODUCT" checked /> 产品和服务</label>
+            <label style="display:flex;gap:6px;align-items:center;"><input type="radio" name="item_type" value="DIGITAL" /> 数字商品</label>
+          </div>
+        </div>
+        <div class="help" style="margin-bottom:8px;">您可以提供收据或证明已向卖家退款的任何其它文件。</div>
+        <div class="card" style="margin:0 0 12px 0;">
+          <div class="card-header" style="margin-bottom:12px;"><h3 style="margin:0;font-size:16px;">文件上传</h3></div>
+          <div class="field">
+            <input type="file" id="se_files" multiple accept="image/jpeg,image/png,image/gif,application/pdf,text/plain" />
+            <div class="muted">格式：JPG/GIF/PNG/PDF/TXT；最多10个；单个≤10MB，总计≤50MB</div>
+            <div class="muted" id="se_files_info" style="margin-top:6px;"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>留言</label>
+          <textarea id="se_note" maxlength="2000" placeholder="可填写备注，≤2000字" style="padding:10px;border:1px solid var(--border);border-radius:6px;min-height:88px;"></textarea>
+        </div>
+        <div class="form-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button class="btn" id="se_cancel">取消</button>
+          <button class="btn primary" id="se_submit">提交</button>
+        </div>
+      `;
+    }
+
+    // 统一绑定弹窗内部事件（避免 innerHTML 中 script 不执行的问题）
+    function bindModalActions(title) {
+      // 取消/提交/确认类按钮统一绑定关闭
+      const idsToClose = ['fr_cancel','fr_submit','trk_cancel','trk_submit','pv_cancel','pv_submit','pg_cancel','pg_submit','se_cancel','se_submit','pr_cancel','pr_submit','rpr_cancel','rpr_submit','rfr_cancel','rfr_submit','rar_cancel','rar_submit','rwo_cancel','rwo_submit'];
+      idsToClose.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.onclick = () => { closeActionModal(); };
+      });
+
+      // 发放退款：校验留言长度
+      const frSubmit = document.getElementById('fr_submit');
+      if (frSubmit) {
+        frSubmit.onclick = () => {
+          const note = (document.getElementById('full_refund_note')||{}).value||'';
+          if (note.length > 2000) { alert('留言不能超过2000字符'); return; }
+          alert('已发放全额退款');
+          closeActionModal();
+        };
+      }
+
+      // 添加跟踪信息（添加更多）
+      const trkAddMore = document.getElementById('trk_addMore');
+      const trkGroups = document.getElementById('trk_groups');
+      if (trkAddMore && trkGroups) {
+        trkGroups.dataset.count = trkGroups.dataset.count || '1';
+        trkAddMore.onclick = () => {
+          const next = String(Number(trkGroups.dataset.count) + 1);
+          const wrap = document.createElement('div');
+          wrap.innerHTML = buildTrackingGroup(next);
+          trkGroups.appendChild(wrap.firstElementChild);
+          trkGroups.dataset.count = next;
+        };
+      }
+
+      const pvAddMore = document.getElementById('pv_trk_addMore');
+      const pvGroups = document.getElementById('pv_trk_groups');
+      if (pvAddMore && pvGroups) {
+        pvGroups.dataset.count = pvGroups.dataset.count || '1';
+        pvAddMore.onclick = () => {
+          const next = String(Number(pvGroups.dataset.count) + 1);
+          const wrap = document.createElement('div');
+          wrap.innerHTML = buildTrackingGroup(next);
+          pvGroups.appendChild(wrap.firstElementChild);
+          pvGroups.dataset.count = next;
+        };
+      }
+
+      // 文件限制绑定
+      attachFilesConstraint('pv_files','pv_files_info');
+      attachFilesConstraint('pg_files','pg_files_info');
+      attachFilesConstraint('se_files','se_files_info');
+
+      // 部分退款/退货并部分退款/替换并退款 校验
+      const prSubmit = document.getElementById('pr_submit');
+      if (prSubmit) {
+        prSubmit.onclick = () => {
+          const amt = (document.getElementById('pr_amount')||{}).value||'';
+          const note = (document.getElementById('pr_note')||{}).value||'';
+          if (!amt) { alert('请输入退款金额'); return; }
+          if (note.length > 2000) { alert('留言不能超过2000字符'); return; }
+          alert('部分退款提议已提交：' + amt);
+          closeActionModal();
+        };
+      }
+      const rprSubmit = document.getElementById('rpr_submit');
+      if (rprSubmit) {
+        rprSubmit.onclick = () => {
+          const amt = (document.getElementById('rpr_amount')||{}).value||'';
+          const note = (document.getElementById('rpr_note')||{}).value||'';
+          if (!amt) { alert('请输入退款金额'); return; }
+          if (note.length > 2000) { alert('留言不能超过2000字符'); return; }
+          alert('退货并部分退款提议已提交：' + amt);
+          closeActionModal();
+        };
+      }
+      const rarSubmit = document.getElementById('rar_submit');
+      if (rarSubmit) {
+        rarSubmit.onclick = () => {
+          const amt = (document.getElementById('rar_amount')||{}).value||'';
+          const note = (document.getElementById('rar_note')||{}).value||'';
+          if (!amt) { alert('请输入退款金额'); return; }
+          if (note.length > 2000) { alert('留言不能超过2000字符'); return; }
+          alert('发送替换物品并退款提议已提交：' + amt);
+          closeActionModal();
+        };
+      }
+
+      const rfrSubmit = document.getElementById('rfr_submit');
+      if (rfrSubmit) {
+        rfrSubmit.onclick = () => {
+          const note = (document.getElementById('rfr_note')||{}).value||'';
+          if (note.length > 2000) { alert('留言不能超过2000字符'); return; }
+          alert('退货并全额退款提议已提交');
+          closeActionModal();
+        };
+      }
+
+      const rwoSubmit = document.getElementById('rwo_submit');
+      if (rwoSubmit) {
+        rwoSubmit.onclick = () => {
+          const note = (document.getElementById('rwo_note')||{}).value||'';
+          if (note.length > 2000) { alert('留言不能超过2000字符'); return; }
+          alert('发送替换物品（不退款）提议已提交');
+          closeActionModal();
+        };
+      }
+
+      const pvSubmit = document.getElementById('pv_submit');
+      if (pvSubmit) {
+        pvSubmit.onclick = () => {
+          const note = (document.getElementById('pv_note')||{}).value||'';
+          if (note.length > 2000) { alert('留言不能超过2000字符'); return; }
+          alert('证据(物流和附件)已提交');
+          closeActionModal();
+        };
+      }
+      const pgSubmit = document.getElementById('pg_submit');
+      if (pgSubmit) {
+        pgSubmit.onclick = () => {
+          const note = (document.getElementById('pg_note')||{}).value||'';
+          if (note.length > 2000) { alert('留言不能超过2000字符'); return; }
+          alert('通用证据已提交');
+          closeActionModal();
+        };
+      }
+      const seSubmit = document.getElementById('se_submit');
+      if (seSubmit) {
+        seSubmit.onclick = () => {
+          const note = (document.getElementById('se_note')||{}).value||'';
+          if (note.length > 2000) { alert('留言不能超过2000字符'); return; }
+          alert('外部退款信息已提交');
+          closeActionModal();
+        };
+      }
+    }
+
+    function attachFilesConstraint(inputId, infoId) {
+      const files = document.getElementById(inputId);
+      const info = document.getElementById(infoId);
+      if (!(files && info)) return;
+      files.onchange = () => {
+        const list = Array.from(files.files||[]);
+        if (list.length > 10) { alert('最多选择10个文件'); files.value=''; info.textContent=''; return; }
+        let total = 0; let ok = true; const names = [];
+        for (const f of list) { total += f.size; names.push(f.name); if (f.size > 10*1024*1024) { ok = false; break; } }
+        if (!ok) { alert('单个文件不可超过10MB'); files.value=''; info.textContent=''; return; }
+        if (total > 50*1024*1024) { alert('文件总大小不可超过50MB'); files.value=''; info.textContent=''; return; }
+        info.textContent = '已选择 ' + list.length + ' 个文件：' + names.join(', ');
+      };
+    }
+    function buildGenericActionForm(title) {
+      // 通用占位表单：仅展示标题与备注输入，满足弹窗交互
+      return `
+        <div class="field">
+          <label>${title} 备注</label>
+          <input type="text" id="ga_note" placeholder="可选，≤2000" maxlength="2000" />
+        </div>
+        <div class="form-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button class="btn" id="ga_cancel">取消</button>
+          <button class="btn primary" id="ga_submit">提交</button>
+        </div>
+        <script>
+          (function(){
+            const cancel = document.getElementById('ga_cancel');
+            const submit = document.getElementById('ga_submit');
+            if (cancel) cancel.onclick = () => { window.closeActionModal && window.closeActionModal(); };
+            if (submit) submit.onclick = () => {
+              alert('${title} 已提交');
+              window.closeActionModal && window.closeActionModal();
+            };
+          })();
+        <\/script>
+      `;
+    }
+
+    // 暴露关闭方法给内联脚本
+    window.closeActionModal = closeActionModal;
+  </script>
+</body>
+<!--
+说明：
+1. 纯前端 Demo 直接调用 PayPal API，适合内网或本地 PoC。生产请通过后端代理，安全存储凭据与处理 Webhook。
+2. 左侧筛选区将 page_size/dispute_state/next_page_token 透传至接口；中部再次做客户端过滤。
+3. 详情面板依据 HATEOAS links 动态渲染可用按钮；点击后以 PayPal-Request-Id 幂等头发起 POST，并在成功后刷新详情。
+-->
+</html>
+
+
