@@ -364,7 +364,7 @@
     <nav class="main-nav">
       <div class="nav-group">
         <div class="nav-group-title">PayPal</div>
-        <a href="./disputes.html" class="nav-item child" data-i18n="navDisputes">拒付处理</a>
+        <a href="./disputes.html" class="nav-item child" data-i18n="navDisputes">纠纷处理</a>
         <a href="./settings.html" class="nav-item child" data-i18n="navSettings">账户设置</a>
         <a href="./customers.html" class="nav-item child active" data-i18n="navCustomers">客户管理</a>
       </div>
@@ -394,8 +394,8 @@
           <input id="f_customer_name" type="text" placeholder="输入客户名称" />
         </div>
         <div class="field">
-          <label data-i18n="customerCode">客户代号</label>
-          <input id="f_customer_code" type="text" placeholder="输入客户代号" />
+          <label data-i18n="customerCode">客户代码</label>
+          <input id="f_customer_code" type="text" placeholder="输入客户代码" />
         </div>
         <div class="field">
           <label data-i18n="salesperson">业务员</label>
@@ -426,7 +426,7 @@
           <thead>
             <tr>
               <th data-i18n="thCustomerName">客户名称</th>
-              <th data-i18n="thCustomerCode">客户代号</th>
+              <th data-i18n="thCustomerCode">客户代码</th>
               <th data-i18n="thSalesperson">业务员</th>
               <th data-i18n="thPaypalAccount">PayPal账号</th>
               <th data-i18n="thCreateTime">更新时间</th>
@@ -467,8 +467,8 @@
               <input id="customer_name" type="text" required placeholder="请输入客户名称" />
             </div>
             <div class="field">
-              <label for="customer_code" data-i18n="customerCode">客户代号 *</label>
-              <input id="customer_code" type="text" required placeholder="请输入客户代号" />
+              <label for="customer_code" data-i18n="customerCode">客户代码 *</label>
+              <input id="customer_code" type="text" required placeholder="请输入客户代码" />
             </div>
             <div class="field">
               <label for="salesperson" data-i18n="salesperson">业务员 *</label>
@@ -512,7 +512,7 @@
       zh: {
         language: '语言',
         navCustomers: '客户管理',
-        navDisputes: '拒付处理台',
+        navDisputes: '纠纷处理',
         navSettings: '账户设置',
         pageTitle: '客户与PayPal账号关系管理',
         pageSubtitle: '管理客户与PayPal账号之间的关联关系',
@@ -520,14 +520,14 @@
         searchTitle: '搜索筛选',
         customersTitle: '客户关系列表',
         customerName: '客户名称',
-        customerCode: '客户代号',
+        customerCode: '客户代码',
         salesperson: '业务员',
         paypalAccount: 'PayPal账号',
         createTime: '更新时间',
         search: '搜索',
         resetFilters: '重置筛选',
         thCustomerName: '客户名称',
-        thCustomerCode: '客户代号',
+        thCustomerCode: '客户代码',
         thSalesperson: '业务员',
         thPaypalAccount: 'PayPal账号',
         thCreateTime: '更新时间',
@@ -941,8 +941,10 @@
         }
 
         if (idx) {
-          // 编辑模式：仅允许修改业务员与PayPal账户；更新时间与操作人更新
+          // 编辑模式：允许修改客户名称、客户代码、业务员与PayPal账户；更新时间与操作人更新
           const original = customers[Number(idx)];
+          original.customer_name = customer.customer_name;
+          original.customer_code = customer.customer_code;
           original.salesperson = customer.salesperson;
           original.paypal_account = customer.paypal_account;
           original.create_time = Date.now();
@@ -994,9 +996,9 @@
         
         if (action === 'edit') {
           document.getElementById('editingIndex').value = String(idx);
-          // 编辑：锁定客户名称与代号，只能改业务员与PayPal账户
-          document.getElementById('customer_name').disabled = true;
-          document.getElementById('customer_code').disabled = true;
+          // 编辑：允许修改客户名称与客户代码，同时可改业务员与PayPal账户
+          document.getElementById('customer_name').disabled = false;
+          document.getElementById('customer_code').disabled = false;
           populateFormPaypalSelect(customer.paypal_account);
           fillForm(customer);
           showModal(`${i18nDict[getLang()].edit} - ${customer.customer_name}`);
