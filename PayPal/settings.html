@@ -443,14 +443,6 @@
           <label data-i18n="accountId">PayPal账户ID</label>
           <input id="f_account_id" type="text" placeholder="输入账户ID" />
         </div>
-        <div class="field">
-          <label data-i18n="clientId">Client ID</label>
-          <input id="f_client_id" type="text" placeholder="输入Client ID" />
-        </div>
-        <div class="field">
-          <label data-i18n="clientKey">Key</label>
-          <input id="f_client_key" type="text" placeholder="输入Key" />
-        </div>
       </div>
       <div class="filter-actions">
         <button class="btn primary" id="btnSearch" data-i18n="search">搜索</button>
@@ -645,6 +637,11 @@
       if (id.length <= 8) return id;
       return id.slice(0,4) + '...' + id.slice(-4);
     }
+    function maskKey(key) {
+      if (!key) return '';
+      if (key.length <= 8) return key;
+      return key.slice(0,4) + '****' + key.slice(-4);
+    }
 
     function renderAccounts() {
       const tbody = document.querySelector('#accountsTable tbody');
@@ -692,13 +689,13 @@
           <td>${acc.account_name || '-'}</td>
           <td>${acc.account_id || '-'}</td>
           <td>${acc.client_id || '-'}</td>
-          <td>${acc.client_key || '-'}</td>
+          <td>${maskKey(acc.client_key) || '-'}</td>
           <td>${formatDateTime(acc.create_time)}</td>
           <td>${formatDateTime(acc.update_time)}</td>
           <td>${acc.last_modifier || '-'}</td>
           <td>
             <div style="display: flex; gap: 8px;">
-              <button class="btn" data-action="edit" data-index="${idx}">${i18nDict[getLang()].edit}</button>
+              <button class="btn danger" data-action="delete" data-index="${idx}">删除</button>
             </div>
           </td>
         `;
@@ -793,7 +790,7 @@
           <td>${acc.account_name || '-'}</td>
           <td>${acc.account_id || '-'}</td>
           <td>${acc.client_id || '-'}</td>
-          <td>${acc.client_key || '-'}</td>
+          <td>${maskKey(acc.client_key) || '-'}</td>
           <td>${formatDateTime(acc.create_time)}</td>
           <td>${formatDateTime(acc.update_time)}</td>
           <td>${acc.last_modifier || '-'}</td>
@@ -975,14 +972,8 @@
         const acc = accounts[idx];
         if (!acc) return;
         
-        if (action === 'edit') {
-          document.getElementById('editingIndex').value = String(idx);
-          fillForm(acc);
-          showModal(`${i18nDict[getLang()].edit} - ${acc.account_name}`);
-        }
-        
         if (action === 'delete') {
-          const confirmText = i18nDict[getLang()].deleteConfirmText.replace('{name}', acc.account_name);
+          const confirmText = '删除后，不再更新该账户的信息。确认删除？';
           if (confirm(confirmText)) {
             accounts.splice(idx, 1);
             saveAccounts(accounts);
